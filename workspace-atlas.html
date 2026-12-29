@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Atlas cấu trúc DevForge được biên tập công khai, có tìm kiếm và mở rộng theo nhánh.">
+  <title>DevForge · Atlas workspace</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8eee8;
+      --muted: #9eada9;
+      --soft: #71817e;
+      --night: #071219;
+      --panel: #0c1b22;
+      --panel-raised: #10232b;
+      --line: #24404a;
+      --brass: #e3b764;
+      --mint: #83d6bd;
+      --blue: #91b8e4;
+      --coral: #e58b71;
+      --violet: #c3a7e8;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      background: var(--night);
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 0%, rgb(37 93 86 / 21%), transparent 34rem),
+        radial-gradient(ellipse at 4% 28%, rgb(157 107 49 / 12%), transparent 30rem),
+        var(--night);
+    }
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image: linear-gradient(rgb(174 205 198 / 3%) 1px, transparent 1px), linear-gradient(90deg, rgb(174 205 198 / 3%) 1px, transparent 1px);
+      background-size: 44px 44px;
+      content: "";
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+      pointer-events: none;
+    }
+    a { color: inherit; }
+    button, input { font: inherit; }
+    button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+    .page { width: min(1480px, 100%); margin: 0 auto; padding: 22px 34px 42px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid rgb(131 214 189 / 18%); }
+    .wordmark { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 700 11px/1.2 Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; }
+    .wordmark-mark { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--brass); border-radius: 50%; color: var(--brass); font: 700 13px/1 Georgia, serif; }
+    .top-links { display: flex; flex-wrap: wrap; gap: 17px; color: var(--muted); font-size: 12px; }
+    .top-links a { text-decoration-color: rgb(158 173 169 / 42%); text-underline-offset: 4px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 350px); align-items: end; gap: 48px; padding: 56px 0 42px; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; color: var(--mint); font: 700 10px/1.4 Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; }
+    .eyebrow::before { width: 34px; height: 1px; background: var(--mint); content: ""; }
+    h1 { max-width: 820px; margin: 0; color: #f0eee3; font: 400 clamp(42px, 6vw, 82px)/.98 Georgia, "Times New Roman", serif; letter-spacing: -.055em; }
+    h1 em { color: var(--brass); font-weight: 400; }
+    .hero-copy { max-width: 750px; margin: 18px 0 0; color: #afbfbb; font-size: 15px; line-height: 1.7; }
+    .hero-plate { position: relative; overflow: hidden; padding: 19px 20px 17px; border: 1px solid #31515a; border-radius: 4px 18px 4px 18px; background: linear-gradient(145deg, rgb(18 43 50 / 90%), rgb(9 26 32 / 96%)); box-shadow: 16px 16px 0 rgb(227 183 100 / 5%); }
+    .hero-plate::after { position: absolute; top: -40px; right: -25px; width: 145px; height: 145px; border: 1px solid rgb(131 214 189 / 20%); border-radius: 50%; box-shadow: 0 0 0 17px rgb(131 214 189 / 4%), 0 0 0 35px rgb(131 214 189 / 3%); content: ""; }
+    .plate-label { margin: 0 0 14px; color: var(--soft); font: 700 9px/1.4 Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; }
+    .plate-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .plate-stat strong { display: block; color: var(--brass); font: 400 28px/1 Georgia, serif; }
+    .plate-stat span { display: block; margin-top: 6px; color: var(--muted); font: 10px/1.4 Consolas, monospace; letter-spacing: .04em; }
+    .privacy-strip { display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: start; margin: 2px 0 30px; padding: 17px 20px; border: 1px solid rgb(229 139 113 / 35%); border-left: 3px solid var(--coral); background: linear-gradient(90deg, rgb(229 139 113 / 8%), rgb(12 27 34 / 72%)); }
+    .privacy-strip strong { color: #f0ac91; font: 700 10px/1.5 Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .privacy-strip p { margin: 0; color: #bdc9c4; font-size: 12px; line-height: 1.65; }
+    .atlas-head { display: flex; align-items: end; justify-content: space-between; gap: 22px; margin: 0 0 14px; }
+    .atlas-head h2 { margin: 0; color: #e9eee7; font: 400 clamp(25px, 3vw, 36px)/1.1 Georgia, "Times New Roman", serif; }
+    .atlas-head p { margin: 7px 0 0; color: var(--soft); font-size: 12px; line-height: 1.5; }
+    .atlas-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .control, .search { min-height: 38px; border: 1px solid #34515a; border-radius: 4px; background: #0b1a21; color: var(--ink); }
+    .control { padding: 8px 12px; cursor: pointer; font-size: 11px; font-weight: 700; }
+    .control:hover { border-color: var(--brass); color: var(--brass); }
+    .search-wrap { position: relative; display: block; flex: 1 1 270px; min-width: min(310px, 100%); }
+    .search-wrap span { position: absolute; top: 10px; left: 12px; color: var(--mint); font: 16px/1 Consolas, monospace; pointer-events: none; }
+    .search { width: 100%; padding: 8px 12px 8px 35px; font-size: 12px; }
+    .search::placeholder { color: #788a86; }
+    .result-line { min-height: 17px; margin: 0 0 10px; color: var(--soft); font: 10px/1.5 Consolas, monospace; text-align: right; }
+    .tree-frame { position: relative; padding: 22px; border: 1px solid #28434c; border-radius: 7px 24px 7px 24px; background: rgb(8 22 29 / 87%); box-shadow: 0 24px 75px rgb(0 0 0 / 23%); }
+    .tree-frame::before, .tree-frame::after { position: absolute; width: 22px; height: 22px; border-color: var(--brass); border-style: solid; content: ""; pointer-events: none; }
+    .tree-frame::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+    .tree-frame::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
+    .tree-root { margin: 0; }
+    .root-summary { display: flex; align-items: center; gap: 16px; padding: 19px 21px; border: 1px solid #567267; border-radius: 5px 16px 5px 16px; background: linear-gradient(105deg, #17332f, #10262c 72%); cursor: pointer; list-style: none; }
+    .root-summary::-webkit-details-marker, .branch-summary::-webkit-details-marker, .sub-summary::-webkit-details-marker { display: none; }
+    .root-glyph { display: grid; flex: 0 0 46px; height: 46px; place-items: center; border: 1px solid var(--brass); border-radius: 50%; color: var(--brass); font: 400 25px/1 Georgia, serif; }
+    .root-title { display: block; color: #fff3da; font: 400 24px/1.1 Georgia, serif; }
+    .root-meta { display: block; margin-top: 5px; color: #a7b9b1; font: 10px/1.45 Consolas, monospace; letter-spacing: .04em; }
+    .root-hint { margin-left: auto; color: var(--mint); font: 10px/1.4 Consolas, monospace; text-align: right; text-transform: uppercase; }
+    .root-children { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 17px 0 0; padding: 0; list-style: none; }
+    .tree-entry[hidden] { display: none !important; }
+    .tree-entry { min-width: 0; }
+    .branch { --tone: var(--mint); height: 100%; border: 1px solid #253e47; border-radius: 5px 15px 5px 15px; background: linear-gradient(145deg, rgb(16 35 43 / 94%), rgb(11 27 34 / 94%)); }
+    .branch.tone-foundation { --tone: var(--mint); }
+    .branch.tone-build { --tone: var(--blue); }
+    .branch.tone-research { --tone: var(--violet); }
+    .branch.tone-lab { --tone: var(--coral); }
+    .branch.tone-release { --tone: var(--brass); }
+    .branch-summary { display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-bottom: 1px solid rgb(110 152 151 / 15%); cursor: pointer; list-style: none; }
+    .branch-summary::before { display: grid; flex: 0 0 25px; width: 25px; height: 25px; place-items: center; border: 1px solid color-mix(in srgb, var(--tone) 65%, transparent); border-radius: 50%; color: var(--tone); content: "+"; font: 15px/1 Consolas, monospace; }
+    details[open] > .branch-summary::before, details[open] > .sub-summary::before { content: "−"; }
+    .branch-name { min-width: 0; flex: 1; color: #e9eee8; font: 700 13px/1.35 "Segoe UI", Tahoma, sans-serif; }
+    .branch-index { color: var(--tone); font: 700 9px/1 Consolas, monospace; letter-spacing: .1em; }
+    .branch-desc { display: block; margin-top: 4px; color: #8fa19e; font-size: 10px; font-weight: 400; line-height: 1.45; }
+    .branch-count { flex: 0 0 auto; padding: 4px 7px; border: 1px solid rgb(131 214 189 / 18%); border-radius: 20px; color: var(--tone); font: 9px/1 Consolas, monospace; }
+    .tree-list { position: relative; margin: 0; padding: 8px 14px 14px 28px; list-style: none; }
+    .tree-list::before { position: absolute; top: 0; bottom: 20px; left: 15px; border-left: 1px dashed rgb(113 153 153 / 29%); content: ""; }
+    .tree-list > .tree-entry { position: relative; padding: 5px 0 5px 14px; }
+    .tree-list > .tree-entry::before { position: absolute; top: 19px; left: -13px; width: 21px; border-top: 1px dashed rgb(113 153 153 / 29%); content: ""; }
+    .leaf-card { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 9px 10px; border: 1px solid rgb(58 84 89 / 53%); border-left: 2px solid color-mix(in srgb, var(--tone, var(--mint)) 65%, transparent); border-radius: 3px 10px 3px 10px; background: rgb(5 18 24 / 56%); }
+    .leaf-index { padding-top: 2px; color: #617875; font: 9px/1.4 Consolas, monospace; }
+    .leaf-copy strong { display: block; color: #dce5df; font-size: 11px; line-height: 1.4; }
+    .leaf-copy small { display: block; margin-top: 3px; color: #8d9f9b; font-size: 10px; line-height: 1.45; }
+    .state { align-self: start; padding: 3px 6px; border: 1px solid rgb(227 183 100 / 27%); border-radius: 20px; color: #e3c88e; font: 8px/1.2 Consolas, monospace; white-space: nowrap; }
+    .state.direction { border-color: rgb(195 167 232 / 35%); color: #c3a7e8; }
+    .state.poc { border-color: rgb(229 139 113 / 35%); color: #e9a18b; }
+    .subbranch { margin: 2px 0; border-top: 1px solid rgb(74 106 108 / 16%); }
+    .sub-summary { display: flex; align-items: center; gap: 8px; padding: 10px 3px; color: #c6d3cc; cursor: pointer; list-style: none; }
+    .sub-summary::before { display: grid; flex: 0 0 18px; width: 18px; height: 18px; place-items: center; border: 1px solid rgb(131 214 189 / 35%); border-radius: 50%; color: var(--tone); content: "+"; font: 12px/1 Consolas, monospace; }
+    .sub-summary strong { flex: 1; font-size: 10px; line-height: 1.4; }
+    .sub-summary span { color: var(--soft); font: 8px/1.2 Consolas, monospace; text-transform: uppercase; }
+    .subbranch .tree-list { padding-top: 0; padding-bottom: 9px; }
+    .subbranch .leaf-card { padding: 8px 9px; }
+    .subbranch .leaf-copy strong { font-size: 10px; }
+    .subbranch .leaf-copy small { font-size: 9px; }
+    .tree-note { display: flex; align-items: start; gap: 10px; margin: 18px 0 0; padding: 12px 14px; border-top: 1px solid #2a454c; color: #91a29d; font-size: 11px; line-height: 1.6; }
+    .tree-note b { flex: 0 0 auto; color: var(--brass); font: 700 9px/1.8 Consolas, monospace; letter-spacing: .08em; }
+    .footer { display: flex; justify-content: space-between; gap: 22px; margin-top: 24px; padding-top: 15px; border-top: 1px solid rgb(131 214 189 / 15%); color: #748681; font: 9px/1.6 Consolas, monospace; }
+    .footer strong { color: #9eada9; font-weight: 500; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: minmax(0, 1fr) 260px; gap: 26px; }
+      .page { padding-right: 22px; padding-left: 22px; }
+      .root-children { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 620px) {
+      .page { padding: 15px 13px 28px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 37px 0 28px; }
+      .hero-plate { max-width: 410px; }
+      .privacy-strip { grid-template-columns: 1fr; gap: 6px; padding: 13px; }
+      .atlas-head { align-items: flex-start; flex-direction: column; }
+      .atlas-controls { width: 100%; justify-content: flex-start; }
+      .search-wrap { min-width: 100%; }
+      .tree-frame { padding: 11px; }
+      .root-summary { align-items: flex-start; padding: 15px 12px; }
+      .root-hint { font-size: 8px; }
+      .root-title { font-size: 21px; }
+      .branch-summary { padding: 13px 10px; }
+      .tree-list { padding-right: 8px; padding-left: 20px; }
+      .tree-list::before { left: 10px; }
+      .tree-list > .tree-entry { padding-left: 11px; }
+      .tree-list > .tree-entry::before { left: -11px; width: 17px; }
+      .leaf-card { grid-template-columns: 23px minmax(0, 1fr); gap: 6px; padding: 8px; }
+      .leaf-card .state { grid-column: 2; justify-self: start; }
+      .footer { flex-direction: column; gap: 7px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .branch { animation: reveal .45s both; }
+      .root-children > .tree-entry:nth-child(2) .branch { animation-delay: .04s; }
+      .root-children > .tree-entry:nth-child(3) .branch { animation-delay: .08s; }
+      .root-children > .tree-entry:nth-child(4) .branch { animation-delay: .12s; }
+      .root-children > .tree-entry:nth-child(5) .branch { animation-delay: .16s; }
+      @keyframes reveal { from { opacity: .35; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    }
+    @media print {
+      :root { color-scheme: light; --ink: #17243a; --night: white; --panel: white; --muted: #43546a; }
+      body, .tree-frame, .branch, .leaf-card { background: white; color: #17243a; box-shadow: none; }
+      .page { width: 100%; padding: 0; }
+      .topbar, .atlas-controls, .result-line, .root-hint { display: none; }
+      .hero { padding: 15px 0; }
+      .hero-plate, .privacy-strip { background: white; }
+      .root-children { grid-template-columns: 1fr 1fr; }
+      details > *:not(summary) { display: block !important; }
+      .branch, .tree-entry { break-inside: avoid; }
+      .footer { color: #52647a; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="wordmark"><span class="wordmark-mark" aria-hidden="true">D</span><span>DevForge / Workspace atlas</span></div>
+      <nav class="top-links" aria-label="Điều hướng">
+        <a href="index.html">Sơ đồ tổng quan</a>
+        <a href="direction.html">Định hướng</a>
+      </nav>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Bản đồ cấu trúc · public-safe edition</p>
+        <h1 id="page-title">Một workspace.<br><em>Nhiều đường phát triển.</em></h1>
+        <p class="hero-copy">DevForge là một khu xưởng học tập và nghiên cứu với nhiều nhánh có vòng đời riêng — từ nền tảng kỹ thuật, sản phẩm thử nghiệm đến các hướng nghiên cứu đang được định hình. Atlas gom chúng thành một cây lớn, dễ lần theo và có thể mở sâu tới từng năng lực.</p>
+      </div>
+      <aside class="hero-plate" aria-label="Thống kê cây workspace">
+        <p class="plate-label">Field index / 01</p>
+        <div class="plate-stats">
+          <div class="plate-stat"><strong id="node-total">—</strong><span>mục trong cây</span></div>
+          <div class="plate-stat"><strong>05</strong><span>lãnh địa chính</span></div>
+          <div class="plate-stat"><strong>16</strong><span>workflow được ánh xạ</span></div>
+          <div class="plate-stat"><strong>01</strong><span>ranh giới riêng tư</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <aside class="privacy-strip" aria-label="Cam kết riêng tư">
+      <strong>Ranh giới công khai</strong>
+      <p>Đây là bản đồ đã biên tập, không phải bản dump filesystem. Không liệt kê danh tính hoặc tên riêng, không nhúng/liên kết media cá nhân, không đưa cấu hình cục bộ, đường dẫn máy, credentials hay key vào cây. Các nhánh nhạy cảm được lược thay vì suy đoán hoặc tái dựng.</p>
+    </aside>
+
+    <main id="atlas">
+      <div class="atlas-head">
+        <div>
+          <h2>Cấu trúc workspace</h2>
+          <p>Chọn nhánh để mở/thu gọn · tìm theo tên hoặc mô tả · dùng “Mở rộng” để xem toàn bộ bản đồ.</p>
+        </div>
+        <div class="atlas-controls" role="group" aria-label="Điều khiển atlas">
+          <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="tree-search" class="search" type="search" placeholder="Tìm nhánh, sản phẩm, năng lực…" autocomplete="off" aria-label="Tìm trong cây workspace"></label>
+          <button class="control" id="expand-all" type="button">Mở rộng</button>
+          <button class="control" id="collapse-all" type="button">Thu gọn</button>
+        </div>
+      </div>
+      <p class="result-line" id="result-count" aria-live="polite"></p>
+
+      <section class="tree-frame" aria-label="Cây workspace DevForge">
+        <details class="tree-root" open>
+          <summary class="root-summary">
+            <span class="root-glyph" aria-hidden="true">D</span>
+            <span><span class="root-title">DevForge</span><span class="root-meta">HỌC TẬP · NGHIÊN CỨU · XÂY DỰNG · KIỂM CHỨNG</span></span>
+            <span class="root-hint">Root node<br>chọn để thu cây</span>
+          </summary>
+          <ul class="root-children">
+            <li class="tree-entry" data-search="nền tảng workspace tài liệu nguyên tắc README glossary triết lý tri thức agent skills workflow">
+              <details class="branch tone-foundation" open>
+                <summary class="branch-summary"><span class="branch-index">01 / FOUNDATION</span><span class="branch-name">Nền tảng &amp; cách làm việc<span class="branch-desc">Triết lý workspace, tài liệu gốc và bộ workflow dùng chung.</span></span><span class="branch-count">CORE</span></summary>
+                <ul class="tree-list">
+                  <li class="tree-entry" data-search="định hướng README mục tiêu human first ai minimal nghiên cứu workspace"><div class="leaf-card"><span class="leaf-index">01.1</span><span class="leaf-copy"><strong>Hiến chương workspace</strong><small>Mục tiêu học tập, nghiên cứu, thử nghiệm; nguyên tắc Human-first và giới hạn vai trò AI.</small></span><span class="state">FOUNDATION</span></div></li>
+                  <li class="tree-entry" data-search="glossary thuật ngữ cách dùng từ vựng chung"><div class="leaf-card"><span class="leaf-index">01.2</span><span class="leaf-copy"><strong>Glossary &amp; ngôn ngữ chung</strong><small>Thuật ngữ kỹ thuật và cách diễn đạt nhất quán giữa các dự án.</small></span><span class="state">REFERENCE</span></div></li>
+                  <li class="tree-entry" data-search="quản trị ranh giới owner phê duyệt human review"><div class="leaf-card"><span class="leaf-index">01.3</span><span class="leaf-copy"><strong>Quyền quyết định &amp; phê duyệt</strong><small>Con người giữ quyền kiểm soát các thay đổi và hành động có tác động.</small></span><span class="state">GOVERNANCE</span></div></li>
+                  <li class="tree-entry" data-search="tài liệu thiết kế kế hoạch kiểm thử chất lượng"><div class="leaf-card"><span class="leaf-index">01.4</span><span class="leaf-copy"><strong>Design notes &amp; kế hoạch kỹ thuật</strong><small>Ghi lại các giả định, quyết định và hướng kiểm chứng cần thiết.</small></span><span class="state">DOCUMENTS</span></div></li>
+                  <li class="tree-entry" data-search="agent skills workflow hướng dẫn quy trình kỹ thuật">
+                    <details class="subbranch" open>
+                      <summary class="sub-summary"><strong>Agent Skills dùng chung</strong><span>5 nhóm · 16 workflow</span></summary>
+                      <ul class="tree-list">
+                        <li class="tree-entry" data-search="định tuyến routing nguyên tắc ask-matt karpathy-guidelines"><div class="leaf-card"><span class="leaf-index">01.A</span><span class="leaf-copy"><strong>Định tuyến &amp; nguyên tắc</strong><small><b>ask-matt</b> chọn quy trình phù hợp; <b>karpathy-guidelines</b> giữ thay đổi gọn và kiểm chứng được.</small></span></div></li>
+                        <li class="tree-entry" data-search="làm rõ phỏng vấn grill-me grilling grill-with-docs domain-modeling"><div class="leaf-card"><span class="leaf-index">01.B</span><span class="leaf-copy"><strong>Làm rõ &amp; mô hình hóa</strong><small><b>grill-me</b>, <b>grilling</b>, <b>grill-with-docs</b> và <b>domain-modeling</b>.</small></span></div></li>
+                        <li class="tree-entry" data-search="thiết kế triển khai codebase-design implement tdd to-spec to-tickets"><div class="leaf-card"><span class="leaf-index">01.C</span><span class="leaf-copy"><strong>Thiết kế &amp; triển khai</strong><small><b>codebase-design</b>, <b>implement</b>, <b>tdd</b>, <b>to-spec</b> và <b>to-tickets</b>.</small></span></div></li>
+                        <li class="tree-entry" data-search="chẩn đoán cải tiến diagnosing-bugs improve-codebase-architecture code-review retro"><div class="leaf-card"><span class="leaf-index">01.D</span><span class="leaf-copy"><strong>Chẩn đoán &amp; cải tiến</strong><small><b>diagnosing-bugs</b>, <b>improve-codebase-architecture</b>, <b>code-review</b> và <b>retro</b>.</small></span></div></li>
+                        <li class="tree-entry" data-search="handoff bàn giao trạng thái rủi ro bước tiếp"><div class="leaf-card"><span class="leaf-index">01.E</span><span class="leaf-copy"><strong>Bàn giao</strong><small><b>handoff</b> giữ lại điều đã xác minh, rủi ro và bước tiếp theo.</small></span></div></li>
+                      </ul>
+                    </details>
+                  </li>
+                </ul>
+              </details>
+            </li>
+
+            <li class="tree-entry" data-search="software factory nhà máy phần mềm MultiAIChat ứng dụng desktop đa AI broker">
+              <details class="branch tone-build" open>
+                <summary class="branch-summary"><span class="branch-index">02 / ENGINEERING</span><span class="branch-name">Nhà máy phần mềm<span class="branch-desc">Workbench sản phẩm, nhánh phát hành và thử nghiệm phối hợp công cụ.</span></span><span class="branch-count">BUILD</span></summary>
+                <ul class="tree-list">
+                  <li class="tree-entry" data-search="MultiAIChat workbench điều phối workflow nhà cung cấp phiên hội thoại snapshot checkpoint replay export localization">
+                    <details class="subbranch" open>
+                      <summary class="sub-summary"><strong>MultiAIChat · workbench phát triển</strong><span>product</span></summary>
+                      <ul class="tree-list">
+                        <li class="tree-entry" data-search="workflow engine điều phối nhiều AI"><div class="leaf-card"><span class="leaf-index">02.A</span><span class="leaf-copy"><strong>Workflow engine</strong><small>Điều phối yêu cầu, lượt phản hồi và tổng hợp theo từng chế độ làm việc.</small></span></div></li>
+                        <li class="tree-entry" data-search="provider adapters webview phiên người dùng"><div class="leaf-card"><span class="leaf-index">02.B</span><span class="leaf-copy"><strong>Provider adapters</strong><small>Kết nối qua phiên web do người dùng kiểm soát; không đưa API key vào sơ đồ.</small></span></div></li>
+                        <li class="tree-entry" data-search="quản lý hội thoại session snapshot checkpoint replay"><div class="leaf-card"><span class="leaf-index">02.C</span><span class="leaf-copy"><strong>Vòng đời hội thoại</strong><small>Session, snapshot, checkpoint, replay và chẩn đoán trạng thái.</small></span></div></li>
+                        <li class="tree-entry" data-search="đối chiếu phản hồi xuất markdown localization tiếng Việt tiếng Anh"><div class="leaf-card"><span class="leaf-index">02.D</span><span class="leaf-copy"><strong>Đối chiếu &amp; bàn giao kết quả</strong><small>Xuất Markdown, hỗ trợ đa ngôn ngữ và giữ người dùng ở bước đánh giá cuối.</small></span></div></li>
+                      </ul>
+                    </details>
+                  </li>
+                  <li class="tree-entry" data-search="MultiAIChat release Tauri Rust desktop UI localization compatibility release notes">
+                    <details class="subbranch" open>
+                      <summary class="sub-summary"><strong>MultiAIChat · nhánh phát hành</strong><span>release</span></summary>
+                      <ul class="tree-list">
+                        <li class="tree-entry" data-search="giao diện workflow workspace phiên"><div class="leaf-card"><span class="leaf-index">02.E</span><span class="leaf-copy"><strong>Giao diện &amp; workflow</strong><small>Ứng dụng desktop đa nền tảng, màn hình workspace và quản lý phiên.</small></span></div></li>
+                        <li class="tree-entry" data-search="Tauri Rust desktop backend IPC WebView storage"><div class="leaf-card"><span class="leaf-index">02.F</span><span class="leaf-copy"><strong>Desktop shell</strong><small>Tauri và Rust quản lý vòng đời ứng dụng, WebView và tích hợp hệ điều hành.</small></span></div></li>
+                        <li class="tree-entry" data-search="adapter tích hợp dịch vụ tương thích"><div class="leaf-card"><span class="leaf-index">02.G</span><span class="leaf-copy"><strong>Tích hợp &amp; tương thích</strong><small>Adapter được kiểm tra theo thay đổi từ giao diện dịch vụ; mức tương thích không đồng đều.</small></span></div></li>
+                        <li class="tree-entry" data-search="release docs kiến trúc API hướng dẫn trạng thái"><div class="leaf-card"><span class="leaf-index">02.H</span><span class="leaf-copy"><strong>Tài liệu sản phẩm</strong><small>Kiến trúc, trạng thái, hướng dẫn sử dụng và ghi chú phát hành.</small></span></div></li>
+                      </ul>
+                    </details>
+                  </li>
+                  <li class="tree-entry" data-search="Junie MCP Broker PoC task coordination approval SQLite local">
+                    <details class="subbranch" open>
+                      <summary class="sub-summary"><strong>Junie MCP Broker</strong><span class="state poc">POC</span></summary>
+                      <ul class="tree-list">
+                        <li class="tree-entry" data-search="task queue giao việc worker owner approval"><div class="leaf-card"><span class="leaf-index">02.I</span><span class="leaf-copy"><strong>Task coordination</strong><small>Chia sẻ task, tiến độ và kết quả giữa các phiên; hành động cần người phê duyệt.</small></span></div></li>
+                        <li class="tree-entry" data-search="SQLite local persistence database"><div class="leaf-card"><span class="leaf-index">02.J</span><span class="leaf-copy"><strong>Trạng thái cục bộ</strong><small>Lưu trạng thái thử nghiệm trên máy; không công khai dữ liệu triển khai.</small></span></div></li>
+                        <li class="tree-entry" data-search="dashboard quan sát tiến độ kết quả"><div class="leaf-card"><span class="leaf-index">02.K</span><span class="leaf-copy"><strong>Quan sát &amp; bàn giao</strong><small>Hiển thị tiến độ và kết quả để con người review trước khi tiếp tục.</small></span></div></li>
+                      </ul>
+                    </details>
+                  </li>
+                </ul>
+              </details>
+            </li>
+
+            <li class="tree-entry" data-search="nghiên cứu thông tin IRAS open science khoa học mở nguồn bằng chứng trích dẫn">
+              <details class="branch tone-research" open>
+                <summary class="branch-summary"><span class="branch-index">03 / RESEARCH</span><span class="branch-name">Nghiên cứu &amp; tri thức<span class="branch-desc">Hai nhánh định hướng: phân tích đa nguồn và hạ tầng tri thức mở.</span></span><span class="branch-count">DIRECTION</span></summary>
+                <ul class="tree-list">
+                  <li class="tree-entry" data-search="IRAS information research analysis assistant đa nguồn kế hoạch nguồn bằng chứng">
+                    <details class="subbranch" open>
+                      <summary class="sub-summary"><strong>Information Research &amp; Analysis</strong><span class="state direction">ĐỊNH HƯỚNG</span></summary>
+                      <ul class="tree-list">
+                        <li class="tree-entry" data-search="research planner câu hỏi phạm vi kế hoạch"><div class="leaf-card"><span class="leaf-index">03.A</span><span class="leaf-copy"><strong>Research planner</strong><small>Phân rã câu hỏi thành phạm vi và kế hoạch thu thập phù hợp.</small></span></div></li>
+                        <li class="tree-entry" data-search="search connectors sources collection crawlers readers"><div class="leaf-card"><span class="leaf-index">03.B</span><span class="leaf-copy"><strong>Thu thập &amp; đọc nguồn</strong><small>Kết nối nguồn, chuẩn hóa tài liệu và giữ dấu vết nguồn gốc.</small></span></div></li>
+                        <li class="tree-entry" data-search="evidence store claims verification contradictions"><div class="leaf-card"><span class="leaf-index">03.C</span><span class="leaf-copy"><strong>Bằng chứng &amp; kiểm chứng</strong><small>Đối chiếu nhận định, nguồn độc lập, mâu thuẫn và điểm chưa xác minh.</small></span></div></li>
+                        <li class="tree-entry" data-search="analysts critic verifier synthesis report human review"><div class="leaf-card"><span class="leaf-index">03.D</span><span class="leaf-copy"><strong>Phân tích &amp; tổng hợp</strong><small>Nhiều góc nhìn, phản chứng và báo cáo có căn cứ; người dùng quyết định cuối.</small></span></div></li>
+                      </ul>
+                    </details>
+                  </li>
+                  <li class="tree-entry" data-search="open science khoa học mở source metadata license citation library">
+                    <details class="subbranch" open>
+                      <summary class="sub-summary"><strong>Open Science</strong><span class="state direction">ĐỊNH HƯỚNG</span></summary>
+                      <ul class="tree-list">
+                        <li class="tree-entry" data-search="catalog nguồn học thuật truy cập mở"><div class="leaf-card"><span class="leaf-index">03.E</span><span class="leaf-copy"><strong>Danh mục nguồn mở</strong><small>Đánh giá khả năng truy cập, API và điều kiện sử dụng từng nguồn.</small></span></div></li>
+                        <li class="tree-entry" data-search="metadata DOI abstract reference bibliographic"><div class="leaf-card"><span class="leaf-index">03.F</span><span class="leaf-copy"><strong>Metadata &amp; tài liệu tham khảo</strong><small>Định danh, siêu dữ liệu, DOI và quan hệ trích dẫn.</small></span></div></li>
+                        <li class="tree-entry" data-search="license provenance quyền tái sử dụng"><div class="leaf-card"><span class="leaf-index">03.G</span><span class="leaf-copy"><strong>Giấy phép &amp; provenance</strong><small>Ghi nhận quyền lưu trữ, sử dụng, phân phối lại và xuất xứ.</small></span></div></li>
+                        <li class="tree-entry" data-search="research library citations reproducibility"><div class="leaf-card"><span class="leaf-index">03.H</span><span class="leaf-copy"><strong>Thư viện &amp; trích dẫn</strong><small>Tìm, đọc, tổ chức bộ sưu tập và tái lập đường dẫn nguồn.</small></span></div></li>
+                      </ul>
+                    </details>
+                  </li>
+                </ul>
+              </details>
+            </li>
+
+            <li class="tree-entry" data-search="học tập prototypes sandbox graphics web interaction test experiments">
+              <details class="branch tone-lab" open>
+                <summary class="branch-summary"><span class="branch-index">04 / LABS</span><span class="branch-name">Phòng thử nghiệm<span class="branch-desc">Các prototype độc lập và bài học kỹ thuật; nội dung riêng tư không được liệt kê.</span></span><span class="branch-count">SANDBOX</span></summary>
+                <ul class="tree-list">
+                  <li class="tree-entry" data-search="rendering graphics Python NumPy Pygame animation visual computing"><div class="leaf-card"><span class="leaf-index">04.1</span><span class="leaf-copy"><strong>Đồ họa &amp; hoạt họa</strong><small>Thử nghiệm dựng hình bằng Python, NumPy và Pygame; bài học về animation và hiệu năng.</small></span><span class="state">SOURCE</span></div></li>
+                  <li class="tree-entry" data-search="web interaction browser prototype events responsive tests"><div class="leaf-card"><span class="leaf-index">04.2</span><span class="leaf-copy"><strong>Web interaction prototypes</strong><small>Thử nghiệm tương tác trình duyệt, trạng thái giao diện và kiểm thử hồi quy.</small></span><span class="state">SOURCE</span></div></li>
+                  <li class="tree-entry" data-search="personal branches excluded redacted private details omitted"><div class="leaf-card"><span class="leaf-index">04.3</span><span class="leaf-copy"><strong>Nhánh riêng tư</strong><small>Được lược khỏi bản đồ công khai; không nêu tên, nội dung, đường dẫn hay loại tài nguyên.</small></span><span class="state">OMITTED</span></div></li>
+                </ul>
+              </details>
+            </li>
+
+            <li class="tree-entry" data-search="phát hành release packages documentation guides multi ai chat distribution">
+              <details class="branch tone-release" open>
+                <summary class="branch-summary"><span class="branch-index">05 / RELEASE</span><span class="branch-name">Phát hành &amp; bàn giao<span class="branch-desc">Tài liệu sản phẩm, trạng thái phát hành và quy trình đưa kết quả tới người dùng.</span></span><span class="branch-count">DELIVERY</span></summary>
+                <ul class="tree-list">
+                  <li class="tree-entry" data-search="release catalog readme user guide product docs"><div class="leaf-card"><span class="leaf-index">05.1</span><span class="leaf-copy"><strong>Catalog &amp; hướng dẫn</strong><small>Điểm vào cho tài liệu sản phẩm và cách sử dụng ở mức công khai.</small></span></div></li>
+                  <li class="tree-entry" data-search="release status architecture compatibility notes"><div class="leaf-card"><span class="leaf-index">05.2</span><span class="leaf-copy"><strong>Trạng thái &amp; tương thích</strong><small>Phân biệt mã nguồn hiện diện, PoC, định hướng và năng lực đã kiểm chứng.</small></span></div></li>
+                  <li class="tree-entry" data-search="verification testing documentation handoff ownership"><div class="leaf-card"><span class="leaf-index">05.3</span><span class="leaf-copy"><strong>Verification &amp; handoff</strong><small>Ghi rõ điều đã kiểm tra, giới hạn còn lại và quyền phê duyệt của con người.</small></span></div></li>
+                </ul>
+              </details>
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      <p class="tree-note"><b>READING KEY</b><span>Cây thể hiện quan hệ tổ chức và phạm vi, không khẳng định mọi nhánh đã triển khai hoặc đang chạy. “Định hướng” và “PoC” là trạng thái tài liệu ghi nhận; nội dung chi tiết được giới hạn ở những gì an toàn để công khai.</span></p>
+    </main>
+
+    <footer class="footer"><span><strong>DEVFORGE / ATLAS</strong> · Bản đồ cấu trúc có chủ đích</span><span>Human-first · Public-safe · Không phải filesystem dump</span></footer>
+  </div>
+  <script>
+    const tree = document.querySelector('.tree-root');
+    const search = document.getElementById('tree-search');
+    const entries = Array.from(document.querySelectorAll('.tree-entry'));
+    const count = document.getElementById('result-count');
+    const nodeTotal = document.getElementById('node-total');
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi');
+
+    nodeTotal.textContent = String(entries.length).padStart(2, '0');
+
+    function filterTree() {
+      const query = normalize(search.value.trim());
+      if (!query) {
+        entries.forEach(entry => { entry.hidden = false; });
+      } else {
+        tree.open = true;
+        entries.forEach(entry => { entry.hidden = true; });
+        for (const entry of [...entries].reverse()) {
+          const ownText = normalize(entry.dataset.search || '');
+          const matchingChild = entry.querySelector('.tree-entry:not([hidden])');
+          entry.hidden = !ownText.includes(query) && !matchingChild;
+          if (!entry.hidden) {
+            const branch = entry.querySelector(':scope > details.branch, :scope > details.subbranch');
+            if (branch) branch.open = true;
+          }
+        }
+      }
+      const visible = entries.filter(entry => !entry.hidden).length;
+      count.textContent = `${visible} / ${entries.length} mục trong cây`;
+    }
+
+    document.getElementById('expand-all').addEventListener('click', () => {
+      document.querySelectorAll('.tree-frame details').forEach(branch => { branch.open = true; });
+    });
+    document.getElementById('collapse-all').addEventListener('click', () => {
+      document.querySelectorAll('.tree-frame details').forEach(branch => { branch.open = false; });
+      tree.open = true;
+    });
+    search.addEventListener('input', filterTree);
+    filterTree();
+  </script>
+</body>
+</html>
