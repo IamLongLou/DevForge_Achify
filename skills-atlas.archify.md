@@ -7,7 +7,7 @@ Workspace có **20 workflow hướng dẫn agent làm việc với con người*
 - Bảng dưới nêu cách làm và artifact, không phát hành nguyên prompt nội bộ.
 
 @answer scope="20 workflow trong .junie/skills · công cụ được chọn theo dự án" span=12
-@meta locale=en
+@meta locale=en style=swiss
 
 ## Cấu trúc và cách đọc {#overview}
 

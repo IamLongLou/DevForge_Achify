@@ -7,7 +7,7 @@ Trang này giải thích luồng xử lý và công nghệ có thể đối chi�
 - Ảnh, video, nội dung, tên riêng, cấu hình máy và code có dữ liệu cá nhân không thuộc phạm vi công khai.
 
 @answer scope="IRAS · WorldMonitor · Software Factory · X01 kỹ thuật đã lọc" span=12
-@meta locale=en
+@meta locale=en style=editorial
 @source iras title="IRAS architecture atlas" url="https://iamlonglou.github.io/DevForge_Achify/iras-architecture.html"
 @source worldmonitor title="WorldMonitor runtime atlas" url="https://iamlonglou.github.io/DevForge_Achify/worldmonitor-architecture.html"
 @source factory title="Software Factory atlas" url="https://iamlonglou.github.io/DevForge_Achify/software-factory-architecture.html"
