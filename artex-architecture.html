@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Atlas kiến trúc ARTEX bằng tiếng Việt: vòng lặp Planner–Worker, hai đồ thị PostgreSQL, sandbox, kiểm soát phạm vi và bằng chứng.">
+  <title>ARTEX — Atlas kiến trúc kỹ thuật · DevForge</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f3efe6;
+      --surface: #fbf9f4;
+      --surface-strong: #fffdf8;
+      --surface-dark: #202a27;
+      --ink: #1d2925;
+      --ink-soft: #43524b;
+      --muted: #65756c;
+      --faint: #89968d;
+      --line: #d7d9cc;
+      --line-strong: #b6c0b3;
+      --accent: #c24f35;
+      --accent-dark: #8f3828;
+      --accent-soft: #f4e3d9;
+      --green: #2f6b58;
+      --green-soft: #e0ece3;
+      --blue: #466c7b;
+      --blue-soft: #e2ebed;
+      --amber: #8d6427;
+      --amber-soft: #f2ead8;
+      --shadow: 0 24px 70px rgb(46 51 39 / .09);
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --sans: "Trebuchet MS", "Segoe UI", sans-serif;
+      --mono: "Cascadia Code", Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #141a18;
+        --surface: #1b2420;
+        --surface-strong: #202b26;
+        --surface-dark: #101614;
+        --ink: #eef0e5;
+        --ink-soft: #d0d7ca;
+        --muted: #a0afa2;
+        --faint: #77877b;
+        --line: #35423a;
+        --line-strong: #526457;
+        --accent: #e47a5d;
+        --accent-dark: #f0a08a;
+        --accent-soft: #382720;
+        --green: #84bea0;
+        --green-soft: #20352b;
+        --blue: #9ac3cd;
+        --blue-soft: #22343a;
+        --amber: #d7b678;
+        --amber-soft: #352f21;
+        --shadow: 0 24px 70px rgb(0 0 0 / .24);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 92px; }
+    body {
+      margin: 0;
+      background:
+        linear-gradient(90deg, transparent 0 49px, color-mix(in srgb, var(--accent) 12%, transparent) 49px 50px, transparent 50px),
+        radial-gradient(ellipse at 87% 2%, color-mix(in srgb, var(--green) 11%, transparent), transparent 34rem),
+        var(--paper);
+      color: var(--ink);
+      font: 16px/1.72 var(--sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+    a { color: var(--green); text-underline-offset: .22em; }
+    a:hover { color: var(--accent); }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    button { font: inherit; }
+    code, pre, .mono { font-family: var(--mono); }
+    code { color: var(--accent-dark); font-size: .88em; overflow-wrap: anywhere; }
+    .skip-link { position: absolute; z-index: 20; top: -80px; left: 16px; padding: 10px 14px; background: var(--ink); color: var(--paper); }
+    .skip-link:focus { top: 12px; }
+    .sitebar {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 62px;
+      padding: 10px max(28px, calc((100vw - 1440px) / 2));
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--paper) 91%, transparent);
+      backdrop-filter: blur(16px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+    .brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--accent); color: var(--accent); font: 700 12px/1 var(--mono); transform: rotate(-4deg); }
+    .brand-name { font: 700 11px/1.2 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .site-links { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .site-links a { padding: 6px 10px; border: 1px solid transparent; border-radius: 2px; color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: none; }
+    .site-links a:hover { border-color: var(--line-strong); color: var(--ink); }
+    .page { width: min(1320px, calc(100% - 64px)); margin: auto; }
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+      gap: clamp(30px, 6vw, 88px);
+      align-items: center;
+      padding: clamp(66px, 9vw, 132px) 0 68px;
+      border-bottom: 1px solid var(--line-strong);
+    }
+    .hero::before { position: absolute; top: 36px; left: 0; width: 44px; height: 3px; background: var(--accent); content: ""; }
+    .eyebrow, .section-kicker, .micro-label { color: var(--accent); font: 700 10px/1.45 var(--mono); letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 12px 0 18px; font: 700 clamp(4.2rem, 11vw, 9.2rem)/.82 var(--serif); letter-spacing: -.075em; }
+    h1 span { display: block; margin-top: 18px; color: var(--green); font: 600 clamp(1.02rem, 2vw, 1.55rem)/1.3 var(--sans); letter-spacing: -.02em; }
+    .hero-lead { max-width: 720px; margin: 0; color: var(--ink-soft); font: 400 clamp(1.08rem, 2.2vw, 1.45rem)/1.65 var(--serif); }
+    .hero-lead strong { color: var(--ink); font-weight: 700; }
+    .hero-foot { display: flex; gap: 10px 20px; flex-wrap: wrap; margin-top: 26px; color: var(--muted); font: 11px/1.5 var(--mono); }
+    .hero-foot span::before { display: inline-block; width: 6px; height: 6px; margin: 0 8px 1px 0; border-radius: 50%; background: var(--green); content: ""; }
+    .hero-plate { position: relative; min-height: 310px; padding: 23px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow); }
+    .hero-plate::after { position: absolute; right: -9px; bottom: -9px; width: 72px; height: 72px; border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); content: ""; }
+    .plate-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--muted); font: 10px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .plate-stamp { color: var(--green); }
+    .signal-map { position: relative; display: grid; grid-template-columns: 1fr 26px 1fr; grid-template-rows: repeat(3, 58px); gap: 11px 8px; align-items: center; margin: 25px 0 15px; }
+    .signal-node { display: flex; min-height: 48px; align-items: center; gap: 10px; padding: 8px 9px; border: 1px solid var(--line); background: var(--surface-strong); }
+    .signal-node b { color: var(--ink); font-size: 12px; }
+    .signal-node small { display: block; color: var(--muted); font: 9px/1.35 var(--mono); }
+    .signal-index { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; border: 1px solid var(--line-strong); color: var(--accent); font: 10px/1 var(--mono); }
+    .signal-arrow { color: var(--accent); font: 18px/1 var(--mono); text-align: center; }
+    .plate-caption { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font: 10px/1.5 var(--mono); }
+    .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid var(--line-strong); }
+    .fact { min-height: 94px; padding: 18px 18px 16px 0; }
+    .fact + .fact { padding-left: 18px; border-left: 1px solid var(--line); }
+    .fact dt { margin-bottom: 7px; color: var(--muted); font: 10px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .fact dd { margin: 0; color: var(--ink); font-size: 13px; font-weight: 700; }
+    .layout { display: grid; grid-template-columns: 214px minmax(0, 1fr); gap: clamp(30px, 5vw, 76px); align-items: start; padding: 56px 0 94px; }
+    .toc { position: sticky; top: 87px; padding: 18px 0 20px 17px; border-left: 1px solid var(--line-strong); }
+    .toc-title { margin: 0 0 13px; color: var(--muted); font: 700 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .toc ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .toc a { display: flex; gap: 10px; padding: 5px 0; color: var(--muted); font-size: 11px; line-height: 1.45; text-decoration: none; }
+    .toc a:hover { color: var(--accent); }
+    .toc a span { color: var(--faint); font: 10px/1.6 var(--mono); }
+    .article { min-width: 0; }
+    section { scroll-margin-top: 92px; }
+    .chapter { margin: 0 0 76px; }
+    .chapter-head { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 15px; align-items: start; margin-bottom: 25px; }
+    .chapter-no { padding-top: 8px; color: var(--accent); font: 700 11px/1 var(--mono); letter-spacing: .08em; }
+    h2 { margin: 0; color: var(--ink); font: 600 clamp(1.8rem, 4vw, 3rem)/1.08 var(--serif); letter-spacing: -.045em; }
+    .chapter-intro { max-width: 780px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+    h3 { margin: 0 0 9px; color: var(--ink); font-size: 15px; line-height: 1.35; }
+    p { margin: 0 0 13px; }
+    .answer {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr);
+      gap: 24px;
+      padding: clamp(21px, 4vw, 36px);
+      border-top: 3px solid var(--accent);
+      background: var(--surface-strong);
+      box-shadow: var(--shadow);
+    }
+    .answer p:last-child { margin-bottom: 0; }
+    .answer-lead { color: var(--ink); font: 500 clamp(1.15rem, 2vw, 1.45rem)/1.55 var(--serif); }
+    .answer-aside { padding-left: 22px; border-left: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .answer-aside strong { color: var(--ink); }
+    .architecture { overflow: hidden; border: 1px solid var(--line-strong); background: var(--surface); }
+    .map-head { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .map-head strong { font: 700 11px/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+    .map-head span { color: var(--muted); font-size: 10px; }
+    .map-canvas { display: grid; gap: 18px; padding: 22px; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 28px 28px; background-position: -1px -1px; }
+    .map-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; align-items: stretch; }
+    .map-node { position: relative; min-height: 104px; padding: 13px 14px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface) 94%, transparent); }
+    .map-node.control { border-top: 3px solid var(--blue); }
+    .map-node.agent { border-top: 3px solid var(--accent); }
+    .map-node.isolation { border-top: 3px solid var(--green); }
+    .map-node.evidence { border-top: 3px solid var(--amber); }
+    .node-kicker { display: block; margin-bottom: 8px; color: var(--muted); font: 9px/1.35 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .map-node strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 12px; line-height: 1.35; }
+    .map-node p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .map-separator { display: grid; min-height: 27px; place-items: center; color: var(--accent); font: 700 10px/1.3 var(--mono); letter-spacing: .04em; }
+    .map-separator span { padding: 2px 9px; background: var(--surface); }
+    .map-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+    .legend-item { display: inline-flex; gap: 7px; align-items: center; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+    .legend-dot.agent { background: var(--accent); }
+    .legend-dot.isolation { background: var(--green); }
+    .legend-dot.evidence { background: var(--amber); }
+    .caption { margin-top: 10px; color: var(--muted); font-size: 11px; }
+    .caption strong { color: var(--ink-soft); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card { padding: 22px; border: 1px solid var(--line); background: var(--surface); }
+    .card p, .card li { color: var(--muted); font-size: 13px; }
+    .card p:last-child { margin-bottom: 0; }
+    .card ul { margin: 10px 0 0; padding-left: 18px; }
+    .card li + li { margin-top: 6px; }
+    .card-index { display: block; margin-bottom: 14px; color: var(--accent); font: 10px/1.4 var(--mono); }
+    .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; counter-reset: step; }
+    .step { position: relative; min-height: 124px; padding: 0 0 22px 42px; border-left: 1px solid var(--line-strong); counter-increment: step; }
+    .step::before { position: absolute; top: 0; left: -14px; display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid var(--accent); background: var(--paper); color: var(--accent); content: counter(step, decimal-leading-zero); font: 10px/1 var(--mono); }
+    .step p { margin: 0; color: var(--muted); font-size: 12px; }
+    .step strong { color: var(--ink); }
+    .graph-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .graph-card { padding: 22px; border: 1px solid var(--line); background: var(--surface); }
+    .graph-card.asset { border-top: 3px solid var(--blue); }
+    .graph-card.exploration { border-top: 3px solid var(--accent); }
+    .graph-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 13px; color: var(--muted); font: 10px/1.4 var(--mono); text-transform: uppercase; }
+    .graph-card h3 { font: 600 22px/1.2 var(--serif); }
+    .graph-card p { color: var(--muted); font-size: 12px; }
+    .graph-chain { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+    .graph-chip { padding: 6px 8px; border: 1px solid var(--line); background: var(--surface-strong); color: var(--ink-soft); font: 10px/1.3 var(--mono); }
+    .graph-arrow { color: var(--accent); font: 12px/1 var(--mono); }
+    .anchor-note { display: grid; grid-template-columns: 42px 1fr; gap: 16px; margin-top: 15px; padding: 18px; background: var(--blue-soft); color: var(--ink-soft); font-size: 12px; }
+    .anchor-note .symbol { color: var(--blue); font: 22px/1 var(--serif); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 12px; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--surface-strong); color: var(--muted); font: 700 9px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    td { color: var(--muted); }
+    td:first-child { min-width: 145px; color: var(--ink); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+    .callout { display: grid; grid-template-columns: 38px 1fr; gap: 14px; margin: 18px 0; padding: 19px 21px; border: 1px solid color-mix(in srgb, var(--amber) 38%, var(--line)); background: var(--amber-soft); }
+    .callout-mark { color: var(--amber); font: 700 18px/1.4 var(--serif); }
+    .callout p { margin: 0; color: var(--ink-soft); font-size: 12px; }
+    .callout strong { color: var(--ink); }
+    .boundary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .boundary { padding: 18px; border: 1px solid var(--line); background: var(--surface); }
+    .boundary h3 { display: flex; gap: 9px; align-items: center; font-size: 13px; }
+    .boundary-mark { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid var(--green); color: var(--green); font: 10px/1 var(--mono); }
+    .boundary p { margin: 0; color: var(--muted); font-size: 11px; }
+    .call-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: stretch; margin: 16px 0; }
+    .call-flow div { position: relative; min-height: 96px; padding: 12px; border: 1px solid var(--line); background: var(--surface); }
+    .call-flow div:not(:last-child)::after { position: absolute; z-index: 1; top: 50%; right: -12px; width: 16px; height: 1px; background: var(--accent); content: ""; }
+    .call-flow b { display: block; margin-bottom: 6px; color: var(--ink); font-size: 11px; }
+    .call-flow span { display: block; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .quote-line { margin: 18px 0 0; padding: 12px 15px; border-left: 2px solid var(--accent); color: var(--ink-soft); font: 500 14px/1.65 var(--serif); }
+    .tech-stack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
+    .stack-item { min-height: 125px; padding: 17px; background: var(--surface); }
+    .stack-item .micro-label { display: block; margin-bottom: 10px; color: var(--muted); font-size: 9px; }
+    .stack-item strong { display: block; margin-bottom: 5px; font-size: 14px; }
+    .stack-item p { margin: 0; color: var(--muted); font-size: 11px; }
+    .module-map { margin-top: 15px; border: 1px solid var(--line); background: var(--surface); }
+    .module-map summary { padding: 15px 18px; color: var(--ink); cursor: pointer; font: 700 11px/1.5 var(--mono); letter-spacing: .04em; }
+    .module-map summary::marker { color: var(--accent); }
+    .module-map[open] summary { border-bottom: 1px solid var(--line); }
+    .module-map .table-wrap { border: 0; }
+    .source-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; margin: 0; padding: 0; list-style: none; }
+    .source-list li { padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .source-list a { font-size: 12px; font-weight: 700; }
+    .source-list span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .source-status { margin-top: 20px; padding: 16px 18px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 11px; }
+    .source-status strong { color: var(--ink); }
+    .closing { display: flex; justify-content: space-between; gap: 30px; align-items: flex-end; padding: 26px 0; border-top: 1px solid var(--line-strong); }
+    .closing p { max-width: 720px; margin: 0; color: var(--muted); font: 500 16px/1.6 var(--serif); }
+    .closing .stamp { flex: 0 0 auto; color: var(--accent); font: 10px/1.5 var(--mono); text-align: right; }
+    footer { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 18px 0 36px; border-top: 1px solid var(--line); color: var(--muted); font: 10px/1.5 var(--mono); }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-plate { max-width: 600px; }
+      .layout { grid-template-columns: 1fr; gap: 26px; }
+      .toc { position: static; padding: 13px 0; border-left: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .toc ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .toc a { font-size: 10px; }
+      .map-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      body { background: var(--paper); font-size: 15px; }
+      .sitebar { padding: 9px 16px; }
+      .brand-name { font-size: 9px; }
+      .site-links { gap: 2px; }
+      .site-links a { padding: 6px; font-size: 10px; }
+      .page { width: calc(100% - 34px); }
+      .hero { padding: 72px 0 44px; }
+      h1 { font-size: clamp(4rem, 21vw, 6rem); }
+      .hero-plate { min-height: 0; padding: 16px; }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fact { min-height: 80px; }
+      .fact:nth-child(3) { padding-left: 0; border-left: 0; }
+      .fact:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .layout { padding-top: 34px; }
+      .toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chapter { margin-bottom: 57px; }
+      .chapter-head { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
+      .answer, .grid-2, .graph-pair, .boundary-grid, .source-list { grid-template-columns: 1fr; }
+      .answer-aside { padding: 14px 0 0; border-top: 1px solid var(--line); border-left: 0; }
+      .map-canvas { padding: 12px; }
+      .map-row { grid-template-columns: 1fr; }
+      .map-node { min-height: 82px; }
+      .map-separator { min-height: 20px; }
+      .steps { grid-template-columns: 1fr; }
+      .step { min-height: 0; padding-bottom: 24px; }
+      .call-flow { grid-template-columns: 1fr; }
+      .call-flow div { min-height: 0; }
+      .call-flow div:not(:last-child)::after { top: auto; right: 50%; bottom: -9px; width: 1px; height: 13px; }
+      .tech-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stack-item { min-height: 115px; padding: 13px; }
+      .closing { align-items: flex-start; flex-direction: column; }
+      .closing .stamp { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+    @media print {
+      :root { color-scheme: light; --paper: #fff; --surface: #fff; --surface-strong: #fff; --ink: #111; --muted: #444; --line: #bbb; }
+      body { background: #fff; font-size: 11pt; }
+      .sitebar, .toc { display: none; }
+      .page { width: 100%; }
+      .hero { padding: 30px 0; }
+      .layout { display: block; padding: 24px 0; }
+      .chapter { break-inside: avoid; margin-bottom: 35px; }
+      .architecture, .card, .graph-card, .boundary, .answer { box-shadow: none; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#noi-dung">Bỏ qua điều hướng, đến nội dung</a>
+  <header class="sitebar">
+    <a class="brand" href="index.html" aria-label="DevForge Atlas — trang tổng quan">
+      <span class="brand-mark" aria-hidden="true">DF</span>
+      <span class="brand-name">DevForge<br>Atlas kỹ thuật</span>
+    </a>
+    <nav class="site-links" aria-label="Điều hướng trang">
+      <a href="index.html">Tổng quan workspace</a>
+      <a href="technical-details.html">Kỹ thuật &amp; công nghệ</a>
+      <a href="https://github.com/BaaRai/ARTEX" target="_blank" rel="noopener">Mã nguồn ARTEX ↗</a>
+    </nav>
+  </header>
+
+  <div class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Bản đồ hệ thống · 05 / Kỹ thuật bảo mật</div>
+        <h1>ARTEX<span>Hệ thống kiểm thử xâm nhập đa tác tử, tự lưu trữ</span></h1>
+        <p class="hero-lead">Một <strong>Planner</strong> điều phối các ý định; nhiều <strong>Worker</strong> thực hiện chúng trong phạm vi được cấu hình; phát hiện được gắn với tài sản và bằng chứng lưu lượng thay vì chỉ dựa vào lời kể của mô hình.</p>
+        <div class="hero-foot">
+          <span>Phân tích tĩnh mã nguồn</span>
+          <span>Không chạy scanner hay mục tiêu</span>
+          <span>Chỉ thử nghiệm có ủy quyền</span>
+        </div>
+      </div>
+
+      <aside class="hero-plate" aria-label="Tóm tắt cách ARTEX nối ý định với bằng chứng">
+        <div class="plate-head"><span>Phiếu hệ thống / 01</span><span class="plate-stamp">Điều phối → Bằng chứng</span></div>
+        <div class="signal-map" aria-hidden="true">
+          <div class="signal-node"><span class="signal-index">01</span><div><b>Mục tiêu</b><small>phạm vi do người vận hành chọn</small></div></div><span class="signal-arrow">→</span>
+          <div class="signal-node"><span class="signal-index">02</span><div><b>Ý định</b><small>Planner tạo nút có thể kiểm toán</small></div></div>
+          <div class="signal-node"><span class="signal-index">03</span><div><b>Thực thi</b><small>Worker gọi công cụ qua các cổng</small></div></div><span class="signal-arrow">→</span>
+          <div class="signal-node"><span class="signal-index">04</span><div><b>Bằng chứng</b><small>phát hiện gắn với asset / traffic</small></div></div>
+          <div class="signal-node"><span class="signal-index">05</span><div><b>Con người</b><small>duyệt, dừng, xem lại và kết luận</small></div></div><span class="signal-arrow">↺</span>
+          <div class="signal-node"><span class="signal-index">06</span><div><b>Đồ thị</b><small>tri thức và tiến trình được lưu riêng</small></div></div>
+        </div>
+        <div class="plate-caption"><span>Không phải hộp chat bọc quanh máy quét</span><span>ARTEX / SỔ TAY KỸ THUẬT</span></div>
+      </aside>
+    </header>
+
+    <dl class="facts" aria-label="Thông tin kỹ thuật chính">
+      <div class="fact"><dt>Loại hệ thống</dt><dd>Ứng dụng tự lưu trữ · kiểm thử bảo mật</dd></div>
+      <div class="fact"><dt>Máy chủ / dữ liệu</dt><dd>Go · PostgreSQL</dd></div>
+      <div class="fact"><dt>Giao diện</dt><dd>Next.js · React, nhúng vào binary Go</dd></div>
+      <div class="fact"><dt>Thực thi</dt><dd>Runner · worker riêng theo tác vụ</dd></div>
+    </dl>
+
+    <div class="layout">
+      <nav class="toc" aria-label="Mục lục atlas">
+        <p class="toc-title">Mục lục / 10 phần</p>
+        <ol>
+          <li><a href="#ket-luan"><span>00</span>Đọc nhanh</a></li>
+          <li><a href="#ban-do"><span>01</span>Bản đồ hệ thống</a></li>
+          <li><a href="#vong-lap"><span>02</span>Vòng đời một tác vụ</a></li>
+          <li><a href="#hai-do-thi"><span>03</span>Hai đồ thị dữ liệu</a></li>
+          <li><a href="#ranh-gioi"><span>04</span>Phạm vi &amp; kiểm soát</a></li>
+          <li><a href="#sandbox"><span>05</span>Sandbox &amp; mạng</a></li>
+          <li><a href="#bang-chung"><span>06</span>Bằng chứng &amp; lưu trữ</a></li>
+          <li><a href="#stack"><span>07</span>Công nghệ &amp; triển khai</a></li>
+          <li><a href="#danh-gia"><span>08</span>Đánh đổi kiến trúc</a></li>
+          <li><a href="#nguon"><span>09</span>Nguồn &amp; thuật ngữ</a></li>
+        </ol>
+      </nav>
+
+      <main class="article" id="noi-dung">
+        <section class="chapter" id="ket-luan" aria-labelledby="title-ket-luan">
+          <div class="chapter-head">
+            <span class="chapter-no">00</span>
+            <div><p class="section-kicker">Luận điểm kiến trúc</p><h2 id="title-ket-luan">Tự động hóa có cấu trúc, không giao toàn quyền cho mô hình</h2></div>
+          </div>
+          <div class="answer">
+            <div>
+              <p class="answer-lead">Điểm cốt lõi của ARTEX không phải là “LLM biết tìm lỗ hổng”, mà là một <strong>vòng điều phối có trạng thái</strong>: mục tiêu → intent → worker → quan sát → dữ liệu/bằng chứng → quyết định tiếp theo.</p>
+              <p>Planner không tự chạy toàn bộ quy trình trong một hội thoại dài. Nó đọc tiến trình đã ghi, chọn hướng cần khảo sát và tạo các intent riêng. Mỗi Worker nhận một intent, chạy công cụ thật, ghi kết quả trở lại rồi kết thúc lượt đó. Engine đánh thức Planner khi đồ thị hoặc trạng thái tác vụ thay đổi.</p>
+            </div>
+            <aside class="answer-aside"><strong>Cách đọc atlas này</strong><br>Đây là bản đồ mã nguồn và ranh giới thực thi, không phải hướng dẫn tấn công. Các khối màu chỉ phân vai hệ thống; mũi tên mô tả quan hệ chính, không tuyên bố rằng mọi request đều đi qua cùng một tuyến.</aside>
+          </div>
+        </section>
+
+        <section class="chapter" id="ban-do" aria-labelledby="title-ban-do">
+          <div class="chapter-head">
+            <span class="chapter-no">01</span>
+            <div><p class="section-kicker">Thành phần &amp; ranh giới</p><h2 id="title-ban-do">Bản đồ hệ thống</h2><p class="chapter-intro">Các hàng gom thành phần theo vai trò, không khẳng định mọi request đi tuần tự qua từng ô. Người vận hành dùng giao diện và API; lớp điều khiển điều phối Planner/Worker; các cổng kiểm tra đứng trước thực thi; runner tách lệnh khỏi tiến trình panel. Database, LLM, mạng mục tiêu và bộ ghi lưu lượng là các miền phụ thuộc riêng.</p></div>
+          </div>
+
+          <figure class="architecture" aria-labelledby="map-title" aria-describedby="map-caption">
+            <div class="map-head"><strong id="map-title">Sơ đồ thành phần / mức triển khai</strong><span>Luồng điều khiển ≠ luồng lưu lượng</span></div>
+            <div class="map-canvas">
+              <div class="map-row">
+                <article class="map-node control"><span class="node-kicker">01 / con người</span><strong>Người vận hành</strong><p>Khai báo tác vụ, scope và quy tắc; duyệt hoặc dừng khi cần.</p></article>
+                <article class="map-node control"><span class="node-kicker">02 / giao diện</span><strong>Next.js · React</strong><p>Bảng điều khiển; được nhúng vào binary Go khi build.</p></article>
+                <article class="map-node control"><span class="node-kicker">03 / lớp điều khiển</span><strong>Go API · Manager · Engine</strong><p>HTTP API, xác thực, trạng thái tác vụ, sự kiện SSE và vòng điều phối.</p></article>
+                <article class="map-node evidence"><span class="node-kicker">04 / lưu trữ</span><strong>PostgreSQL</strong><p>Đồ thị tài sản, đồ thị khám phá, phạm vi, findings và activity.</p></article>
+              </div>
+              <div class="map-separator"><span>Engine đọc trạng thái đã lưu và lập lịch khi có thay đổi</span></div>
+              <div class="map-row">
+                <article class="map-node agent"><span class="node-kicker">05 / lập kế hoạch</span><strong>Planner</strong><p>Đọc route và asset graph; đánh giá mục tiêu; phát intent.</p></article>
+                <article class="map-node agent"><span class="node-kicker">06 / thực thi có giới hạn</span><strong>Worker × N</strong><p>Mỗi worker nhận một intent; gọi công cụ; ghi fact/finding.</p></article>
+                <article class="map-node control"><span class="node-kicker">07 / trước lời gọi công cụ</span><strong>Hook · scope · duyệt</strong><p>Kiểm tra đích, quy tắc, rủi ro và yêu cầu duyệt trước khi hành động.</p></article>
+                <article class="map-node isolation"><span class="node-kicker">08 / thực thi</span><strong>Runner</strong><p>API nội bộ có bearer token; quản lý worker và proxy theo tác vụ.</p></article>
+              </div>
+              <div class="map-separator"><span>Biên sandbox theo tác vụ; chính sách mạng ra được thực thi tại proxy</span></div>
+              <div class="map-row network">
+                <article class="map-node isolation"><span class="node-kicker">09 / miền cô lập</span><strong>Worker container</strong><p>Tiến trình không đặc quyền; filesystem gốc chỉ đọc, workspace riêng có thể ghi.</p></article>
+                <article class="map-node isolation"><span class="node-kicker">10 / cổng mạng</span><strong>Proxy theo tác vụ</strong><p>Cho phép theo phạm vi, áp luật chặn và ghi quyết định mạng.</p></article>
+                <article class="map-node control"><span class="node-kicker">11 / hệ thống ngoài</span><strong>Đích được ủy quyền</strong><p>Chỉ các hệ thống thuộc quyền sở hữu hoặc có cho phép bằng văn bản.</p></article>
+              </div>
+              <div class="map-row">
+                <article class="map-node evidence"><span class="node-kicker">12 / bằng chứng</span><strong>Bộ ghi lưu lượng · kho proof</strong><p>Chỉ nhận những đường được cấu hình; finding có thể trỏ tới snapshot đã lưu.</p></article>
+                <article class="map-node evidence"><span class="node-kicker">13 / mô hình ngôn ngữ</span><strong>Nhà cung cấp LLM</strong><p>Anthropic, OpenAI, Ollama và các cấu hình tương thích được hỗ trợ.</p></article>
+                <article class="map-node control"><span class="node-kicker">14 / ranh giới tin cậy</span><strong>Output của tool là dữ liệu</strong><p>Ranh giới <code>untrusted output</code> ngăn kết quả thành chỉ thị đáng tin.</p></article>
+                <article class="map-node evidence"><span class="node-kicker">15 / kiểm toán</span><strong>Activity · transcript · audit</strong><p>Lịch sử quyết định, trạng thái và dấu vết gọi công cụ có chính sách lưu riêng.</p></article>
+              </div>
+            </div>
+            <div class="map-legend" aria-label="Chú giải màu">
+              <span class="legend-item"><i class="legend-dot"></i> Lớp điều khiển / điều phối</span>
+              <span class="legend-item"><i class="legend-dot agent"></i> Vai trò agent</span>
+              <span class="legend-item"><i class="legend-dot isolation"></i> Thực thi / sandbox</span>
+              <span class="legend-item"><i class="legend-dot evidence"></i> Lưu trữ / bằng chứng</span>
+            </div>
+          </figure>
+          <p class="caption" id="map-caption"><strong>Ghi chú:</strong> sơ đồ gom nhóm để giải thích kiến trúc. Ghi lưu lượng chỉ áp dụng cho các đường được cấu hình qua bộ ghi; không suy ra rằng mọi giao tiếp bên ngoài đều được lưu lại.</p>
+
+          <div class="grid-2" style="margin-top:16px">
+            <article class="card"><span class="card-index">KHI CHẠY / 01</span><h3>Panel không đồng nghĩa với bộ thực thi</h3><p>Panel chứa API, giao diện, kết nối database và bộ điều phối; server trong panel chạy root. Tiến trình agent được hạ xuống executor UID/GID riêng, mặc định <code>10001</code>. Ở chế độ sandbox bắt buộc, panel không mount Docker socket hay chạy lệnh cục bộ; nó gọi runner qua API có xác thực.</p></article>
+            <article class="card"><span class="card-index">KHI CHẠY / 02</span><h3>Không có một “đường mạng chung”</h3><p>Worker, proxy, bộ ghi, panel, nhà cung cấp LLM và target có các tuyến/chính sách khác nhau. Cần phân biệt lớp điều khiển, lớp dữ liệu và vùng được phép kiểm thử.</p></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="vong-lap" aria-labelledby="title-vong-lap">
+          <div class="chapter-head">
+            <span class="chapter-no">02</span>
+            <div><p class="section-kicker">Từ yêu cầu đến kết quả</p><h2 id="title-vong-lap">Vòng đời một tác vụ</h2><p class="chapter-intro">Engine giữ vòng chạy; Planner quyết định hướng khám phá; Worker thực hiện phần việc cụ thể. Tách vai trò làm cho tiến trình có thể tiếp tục, điều khiển và kiểm toán theo từng intent.</p></div>
+          </div>
+          <div class="steps">
+            <article class="step"><h3>Tạo tác vụ &amp; khai báo phạm vi</h3><p>API tạo task, ghi mục tiêu, ràng buộc, phạm vi do operator phê duyệt và khởi tạo exploration. Mục tiêu của task không tự nó cấp quyền mạng.</p></article>
+            <article class="step"><h3>Engine khởi động vòng điều phối</h3><p><code>Engine.Run</code> dựng context theo task, planner loop và số worker đã cấu hình. Khi chưa có LLM, các loop có thể tồn tại nhưng không thực hiện suy luận để tạo công việc.</p></article>
+            <article class="step"><h3>Planner đọc hai lớp trạng thái</h3><p>Planner xem tuyến trong đồ thị khám phá, tra đồ thị tài sản, xét mục tiêu và tín hiệu mới. Nó phát ra không hoặc nhiều intent — mỗi intent lại là một nút được ghi nhận.</p></article>
+            <article class="step"><h3>Worker nhận đúng một intent</h3><p>Worker thực hiện một đơn vị công việc, không tự giữ quyền mở rộng hướng khám phá vô hạn. Worker có thể chạy song song; Engine quản lý lập lịch, ngân sách, thời hạn và điều khiển task.</p></article>
+            <article class="step"><h3>Hook kiểm tra trước lời gọi công cụ</h3><p>Trước khi công cụ chạy, các hook kết hợp cổng đích, phạm vi, luật intercept, ngân sách và lựa chọn phê duyệt. Từ chối hoặc yêu cầu người vận hành là kết quả hợp lệ của quy trình.</p></article>
+            <article class="step"><h3>Runner phân tách tiến trình</h3><p>Ở chế độ bắt buộc, panel gửi yêu cầu đã xác thực đến runner. Runner tạo hoặc tái sử dụng worker và proxy mạng gắn với task, rồi chuyển lệnh tới môi trường thực thi riêng.</p></article>
+            <article class="step"><h3>Quan sát được chuẩn hóa &amp; ghi lại</h3><p>Worker trả về kết quả; ARTEX giữ biên giữa nội dung do tool trả về và chỉ thị đáng tin. Fact, asset, activity, finding và bằng chứng lưu lượng đi vào các kho tương ứng.</p></article>
+            <article class="step"><h3>Planner thức dậy; người vận hành kiểm soát</h3><p>Thay đổi ở đồ thị tài sản/khám phá đánh thức planner sau một khoảng gộp sự kiện. Người vận hành có thể xem, sửa phạm vi, tạm dừng, hủy hoặc kết thúc; goal chỉ hoàn tất khi có bước chứng minh phù hợp.</p></article>
+          </div>
+          <div class="table-wrap" style="margin-top:5px">
+            <table>
+              <thead><tr><th>Vai trò agent</th><th>Trách nhiệm đã xác nhận</th><th>Giới hạn quan trọng</th></tr></thead>
+              <tbody>
+                <tr><td><code>goals</code></td><td>Phân rã kết quả cuối cùng thành các mục tiêu có thể kiểm chứng; ghi các ràng buộc và phạm vi tài sản được nêu rõ qua tool có cấu trúc.</td><td>Không tự bịa mục tiêu, thao tác được cho phép hay đích mới từ ngữ cảnh mơ hồ.</td></tr>
+                <tr><td><code>planner</code></td><td>Đọc route, hỏi asset graph, đánh giá mục tiêu và phát 0..N intent; là nguồn tạo intent tự động duy nhất.</td><td>Không trực tiếp thực thi phần việc của worker; intent trở thành node có thể kiểm toán.</td></tr>
+                <tr><td><code>worker</code></td><td>Claim một intent, chạy tool qua guard, ghi facts và kết quả về exploration graph rồi kết thúc.</td><td>Không tự phát hướng khám phá tiếp theo; nhiều worker có thể chạy song song theo giới hạn Engine.</td></tr>
+                <tr><td><code>mainagent</code></td><td>Giao diện hội thoại cho operator: đọc trạng thái, thêm hint, điều hướng worker đang chạy hoặc gửi intent cụ thể theo yêu cầu người dùng.</td><td>Không có shell, file hay HTTP trực tiếp tới target; không sở hữu vòng lặp sinh intent tự động của Planner.</td></tr>
+                <tr><td><code>retester</code></td><td>Đánh giá lại đúng một finding bằng context/proof gốc và ghi verdict cho phiên retest.</td><td>Phân biệt tái hiện được, đã sửa và chưa thể kết luận; verdict phải dựa trên quan sát và đối chứng phù hợp.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout"><span class="callout-mark">!</span><p><strong>Điểm không được nhập làm một:</strong> phê duyệt một lời gọi công cụ chỉ quyết định cho phép hành động ở lớp intercept. Trong chế độ sandbox bắt buộc, quyền mạng ra vẫn phụ thuộc phạm vi được operator phê duyệt hoặc luật task cho phép; nút “Duyệt” không đồng nghĩa “mở mạng tới mọi máy chủ”.</p></div>
+        </section>
+
+        <section class="chapter" id="hai-do-thi" aria-labelledby="title-hai-do-thi">
+          <div class="chapter-head">
+            <span class="chapter-no">03</span>
+            <div><p class="section-kicker">Mô hình miền</p><h2 id="title-hai-do-thi">Hai đồ thị, một chuỗi truy nguyên</h2><p class="chapter-intro">ARTEX chủ ý tách “hệ thống nào đã biết?” khỏi “task đã thử gì, thu được gì, vì sao?”. Tách biệt giúp dùng lại tri thức tài sản giữa các task mà không làm mất ngữ cảnh của từng lần kiểm thử.</p></div>
+          </div>
+          <div class="graph-pair">
+            <article class="graph-card asset">
+              <div class="graph-label"><span>Đồ thị A / tài sản</span><span>chia sẻ giữa task</span></div>
+              <h3>Đồ thị tài sản</h3>
+              <p>Tổ chức, phạm vi tổ chức và các đối tượng đã biết. Asset có thể là tên miền gốc, tên miền con, IP, ứng dụng, service hoặc endpoint; dữ liệu gắn với công ty/task và thời điểm quan sát.</p>
+              <div class="graph-chain"><span class="graph-chip">company</span><span class="graph-arrow">→</span><span class="graph-chip">root_domain</span><span class="graph-arrow">→</span><span class="graph-chip">subdomain / IP</span><span class="graph-arrow">→</span><span class="graph-chip">service / endpoint</span></div>
+            </article>
+            <article class="graph-card exploration">
+              <div class="graph-label"><span>Đồ thị B / khám phá</span><span>theo task</span></div>
+              <h3>Đồ thị khám phá</h3>
+              <p>Goal, intent, fact, finding, hint và các nút tiến trình. Cạnh lưu quan hệ như “được tạo bởi”, “dẫn tới” hay “được chứng minh bởi”; activity ghi các sự kiện diễn ra.</p>
+              <div class="graph-chain"><span class="graph-chip">goal</span><span class="graph-arrow">→</span><span class="graph-chip">intent</span><span class="graph-arrow">→</span><span class="graph-chip">fact</span><span class="graph-arrow">→</span><span class="graph-chip">finding</span></div>
+            </article>
+          </div>
+          <div class="anchor-note"><span class="symbol" aria-hidden="true">↗</span><div><strong>Anchor là điểm nối, không phải bản sao.</strong> Bảng liên kết exploration node với asset giúp trả lời “intent/fact/finding này nói về tài sản nào?”. Traffic snapshot được lưu riêng và finding tham chiếu tới bằng chứng đó; nhờ vậy đồ thị tiến trình không phải chứa nguyên request/response lớn.</div></div>
+          <div class="table-wrap" style="margin-top:15px">
+            <table>
+              <thead><tr><th>Lớp dữ liệu</th><th>Nơi lưu / khái niệm</th><th>Vai trò trong truy nguyên</th></tr></thead>
+              <tbody>
+                <tr><td>Danh mục asset</td><td><code>companies</code>, <code>company_scope</code>, <code>assets</code></td><td>Danh tính tài sản, tổ chức, metadata quan sát và liên hệ với task.</td></tr>
+                <tr><td>Phạm vi task</td><td><code>task_scope</code>, scope egress đã duyệt</td><td>Tách dữ liệu coverage khỏi quyền mạng thực thi; trạng thái phê duyệt operator được lưu riêng.</td></tr>
+                <tr><td>Đồ thị khám phá</td><td><code>explorations</code>, <code>exploration_nodes</code>, <code>activity</code></td><td>Goal, intent, fact và sự kiện theo task; planner đọc đây để quyết định vòng kế.</td></tr>
+                <tr><td>Finding &amp; proof</td><td><code>findings</code>, anchor asset, traffic evidence</td><td>Severity/trạng thái gắn với tài sản và trích dẫn bằng chứng; không chỉ lưu kết luận văn bản.</td></tr>
+                <tr><td>Schema lifecycle</td><td><code>db/schema.sql</code> + <code>db/migrations/</code></td><td>Khởi tạo idempotent, migration theo phiên bản; lịch sử đã áp dụng được kiểm tra khi khởi động.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="chapter" id="ranh-gioi" aria-labelledby="title-ranh-gioi">
+          <div class="chapter-head">
+            <span class="chapter-no">04</span>
+            <div><p class="section-kicker">Mô hình tin cậy / phần cần đọc kỹ</p><h2 id="title-ranh-gioi">Phạm vi là nhiều lớp kiểm soát, không phải một ô đánh dấu</h2><p class="chapter-intro">Các cổng có mục đích khác nhau. Cổng đích xét lời gọi công cụ; phạm vi task quyết định lưu lượng ra; cổng asset bảo vệ bước ghi dữ liệu; runner/sandbox giới hạn tiến trình. Một lớp không thay thế lớp còn lại.</p></div>
+          </div>
+          <div class="boundary-grid">
+            <article class="boundary"><h3><span class="boundary-mark">A</span>Cổng kiểm tra đích</h3><p>Đánh giá đích của lời gọi công cụ theo phạm vi/quy tắc và có thể yêu cầu duyệt. Đây là cổng trước thao tác; quyết định ở đây không cấp quyền mạng ra ngoài phạm vi task.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">B</span>Phạm vi task &amp; lưu lượng ra</h3><p>Proxy theo task áp danh sách cho phép, luật chặn và các mạng cấm; mặc định không cấp tuyến tới máy chủ ngoài phạm vi được operator cho phép. Quyết định mạng có bản ghi kiểm toán.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">C</span>Cổng ghi tài sản</h3><p><code>insert_assets</code> kiểm tra luật chặn và danh sách cho phép nếu task có cấu hình trước khi thêm hoặc cập nhật asset. Asset bị từ chối không được đưa vào graph và không thể trở thành dữ liệu thực thi.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">D</span>Ranh giới dữ liệu trả về từ tool</h3><p>Kết quả từ tool là dữ liệu không đáng tin cậy, không phải chỉ thị hệ thống. Framing có nonce của Norma đánh dấu vùng output để giảm nguy cơ nội dung do target kiểm soát tác động ngược vào agent.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">E</span>Duyệt thủ công &amp; kiểm toán</h3><p>Quyết định được ghi cùng actor/nguồn và có lịch sử tra cứu. Operator có quyền tạm dừng, hủy hoặc dừng khẩn cấp; phê duyệt phải thể hiện đúng người và đúng tác vụ.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">F</span>Quản lý bí mật</h3><p>Secret trong database được mã hóa AES-256-GCM với nonce riêng và AAD theo bảng/cột; key JWT và key mã hóa ở thư mục riêng, không dùng thư mục dữ liệu trình duyệt.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">G</span>Luật lệnh shell</h3><p>Hook đánh giá lệnh trước thực thi. Allow/deny/ask là lớp policy ở ứng dụng, không phải ranh giới syscall; muốn giới hạn filesystem/process cứng phải dựa thêm vào executor UID, sandbox và mount.</p></article>
+            <article class="boundary"><h3><span class="boundary-mark">H</span>Kiểm tra URL khi kết nối</h3><p>Target gate, bộ ghim kết nối và bộ kiểm tra chuyển hướng phối hợp kiểm tra phạm vi cùng DNS mới lúc mở kết nối. Với request đi qua proxy, chính proxy là điểm thực thi mạng cuối cùng; không nên suy ra rằng quyết định ở panel tự nó ghim IP của kết nối bên ngoài.</p></article>
+          </div>
+          <div class="callout"><span class="callout-mark">!</span><p><strong>Giới hạn của dữ liệu nhập:</strong> ingest <code>output.json</code> tin metadata phạm vi do scanner cung cấp; asset gate riêng của ARTEX vẫn kiểm tra candidate nhưng allowlist chỉ có hiệu lực khi task được cấu hình. Block rules luôn áp dụng. Khi nhập dữ liệu scanner, hãy xác minh nguồn/phạm vi và cấu hình allowlist của task; không mặc định metadata đã được ARTEX kiểm tra lại toàn bộ.</p></div>
+          <div class="callout"><span class="callout-mark">!</span><p><strong>Rule chặn thao tác phá hoại không phải sandbox:</strong> các mẫu built-in là lớp cảnh báo bổ sung cho một số thao tác phổ biến/vô ý, không bao phủ mọi cách gây cùng tác động bằng mã tùy ý. Ranh giới hệ thống tệp/tiến trình cần dựa trên sandbox và cấu hình hệ điều hành phù hợp.</p></div>
+        </section>
+
+        <section class="chapter" id="sandbox" aria-labelledby="title-sandbox">
+          <div class="chapter-head">
+            <span class="chapter-no">05</span>
+            <div><p class="section-kicker">Lớp thực thi</p><h2 id="title-sandbox">Sandbox theo tác vụ: runner làm bộ trung gian thực thi</h2><p class="chapter-intro">Trong cấu hình Compose mặc định, <code>ARTEX_SANDBOX=required</code>. Runner là dịch vụ duy nhất giữ socket Docker Engine; panel không gắn socket đó. Runner tạo worker, proxy mạng ra và mạng riêng cho từng tác vụ.</p></div>
+          </div>
+          <div class="call-flow" aria-label="Các lớp xử lý khi một worker yêu cầu chạy công cụ">
+            <div><b>Panel / Engine</b><span>Gửi yêu cầu và chính sách hiện hành.</span></div>
+            <div><b>Runner API</b><span>Bearer token bắt buộc; quản lý lifecycle container.</span></div>
+            <div><b>Worker của tác vụ</b><span>UID không đặc quyền; hệ thống tệp gốc chỉ đọc.</span></div>
+            <div><b>Proxy mạng ra</b><span>Danh sách cho phép, luật chặn, ghim địa chỉ và kiểm toán.</span></div>
+            <div><b>Đích đã duyệt</b><span>Chỉ trong phạm vi có hiệu lực của tác vụ.</span></div>
+          </div>
+          <div class="grid-2">
+            <article class="card"><span class="card-index">CÁCH LY / HỆ TẬP TIN</span><h3>Giảm quyền và thu hẹp điểm gắn</h3><ul><li>Worker chạy UID riêng, bỏ capabilities và bật <code>no-new-privileges</code>.</li><li>Hệ thống tệp gốc chỉ đọc; vùng ghi chính là <code>/workspace</code> riêng của task.</li><li>Giới hạn PID, CPU, bộ nhớ và <code>tmpfs</code> được áp ở cấu hình container.</li><li>Landlock có thể bổ sung ràng buộc hệ thống tệp cho lệnh và tiến trình con.</li></ul></article>
+            <article class="card"><span class="card-index">CÁCH LY / MẠNG</span><h3>Worker không tự quyết tuyến mạng</h3><ul><li>Worker gắn với mạng riêng của task; proxy là điểm đi ra theo phạm vi.</li><li>Proxy phân giải tên, kiểm tra địa chỉ và ghim kết nối để giảm cửa sổ DNS rebinding.</li><li>Chuyển hướng và kết nối mới cần được kiểm tra lại tương ứng.</li><li>Nhật ký kiểm toán được tách khỏi mount worker để worker không thể sửa hoặc xóa.</li></ul></article>
+          </div>
+          <div class="callout"><span class="callout-mark">!</span><p><strong>Chế độ “enforce” của Landlock không đồng nghĩa đóng kín khi lỗi:</strong> Compose đặt <code>ARTEX_LANDLOCK=enforce</code>; theo Security Policy, nếu môi trường worker không thể bật Landlock thì mặc định có thể tiếp tục chạy mà không có lớp confinement này, kèm cảnh báo. Muốn fail-closed cần đặt <code>required</code> và xác minh kernel/runtime hỗ trợ. Không nên suy diễn mức bảo vệ chỉ từ chữ “enforce”.</p></div>
+          <div class="grid-2">
+            <article class="card"><span class="card-index">KHI CÓ LỖI</span><h3>Runner mất kết nối thì không tự chuyển đường chạy</h3><p>Ở chế độ bắt buộc, ARTEX không khởi tạo task mới nếu runner/Docker chưa sẵn sàng; lỗi runner có thể khiến task đang chạy bị tạm dừng. Không chuyển sang chạy lệnh trong panel để “cố tiếp tục”.</p></article>
+            <article class="card"><span class="card-index">CHẾ ĐỘ GIẢM BẢO VỆ</span><h3>Tắt sandbox làm đổi mô hình đe dọa</h3><p><code>ARTEX_SANDBOX=off</code> là chế độ suy giảm được bật rõ ràng: lệnh chạy cục bộ trong panel container. Khi đó không còn cách ly mạng riêng theo task; không dùng chế độ này với đích không tin cậy.</p></article>
+          </div>
+          <p class="quote-line">Một sandbox không phải lời hứa tuyệt đối: daemon/container runtime, kernel, network policy, filesystem mount, quyền host và những dịch vụ MCP/browser bên ngoài đều thuộc mô hình đe dọa.</p>
+        </section>
+
+        <section class="chapter" id="bang-chung" aria-labelledby="title-bang-chung">
+          <div class="chapter-head">
+            <span class="chapter-no">06</span>
+            <div><p class="section-kicker">Khả năng kiểm chứng &amp; vòng đời dữ liệu</p><h2 id="title-bang-chung">Phát hiện đáng tin cậy phải trả lời “dựa trên bằng chứng nào?”</h2><p class="chapter-intro">ARTEX tách transcript hội thoại, activity, đồ thị miền, bản ghi lưu lượng và snapshot bằng chứng. Các dạng dữ liệu này có ý nghĩa và thời hạn lưu khác nhau; xóa lưu lượng thô không nhất thiết xóa proof đã gắn với finding.</p></div>
+          </div>
+          <div class="grid-2">
+            <article class="card"><span class="card-index">CHUỖI BẰNG CHỨNG / 01</span><h3>Nhận định → tài sản → trao đổi</h3><p>Finding tham chiếu asset liên quan và mã evidence. Evidence có thể trỏ tới snapshot request/response đã lưu. Trạng thái <code>verified</code> cần trích dẫn proof phù hợp, không chỉ có câu kết luận trong phần giải thích.</p></article>
+            <article class="card"><span class="card-index">CHUỖI BẰNG CHỨNG / 02</span><h3>Kiểm thử lại có vòng đời riêng</h3><p>Retester có thể chạy lại finding trong worker/workspace mới theo chính sách của task nguồn. Trạng thái, ghi chú retest và transcript bổ sung cho nhau; “không xác nhận được” cũng cần đọc cùng lý do như phạm vi bị từ chối hoặc runner không sẵn sàng.</p></article>
+          </div>
+          <div class="table-wrap" style="margin-top:15px">
+            <table>
+              <thead><tr><th>Dấu vết</th><th>Điều nó chứng minh</th><th>Không nên suy diễn</th></tr></thead>
+              <tbody>
+                <tr><td>Activity / graph</td><td>Task đã tạo intent nào, worker ghi fact/finding gì, trạng thái thay đổi ra sao.</td><td>Không tự chứng minh request đã tới target; có thể chỉ là quyết định hay kết quả tool.</td></tr>
+                <tr><td>Snapshot lưu lượng</td><td>Trao đổi đã được recorder thu và lưu theo cấu hình.</td><td>Không phải mọi tool, giao thức hay luồng mạng đều mặc nhiên được ghi.</td></tr>
+                <tr><td>Kiểm toán egress</td><td>Proxy đã cho phép/từ chối kết nối theo chính sách được nạp.</td><td>Không thay thế việc rà soát phạm vi hoặc bằng chứng lỗ hổng.</td></tr>
+                <tr><td>Proof của finding</td><td>Liên kết nhận định với asset và bằng chứng mà finding trích dẫn.</td><td>Không thay người vận hành đánh giá tác động, độ tái lập và phạm vi cho phép.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;color:var(--muted);font-size:12px">Chính sách lưu lưu lượng có thể xóa bản ghi thô cũ trong khi snapshot bằng chứng gắn với finding được giữ riêng. Lưu trữ dài hạn, sao lưu và xoay khóa vì thế phải tính cả PostgreSQL, thư mục dữ liệu, kho lưu trữ nếu bật và thư mục khóa; chỉ sao lưu database là chưa đủ để phục hồi secret đã mã hóa.</p>
+        </section>
+
+        <section class="chapter" id="stack" aria-labelledby="title-stack">
+          <div class="chapter-head">
+            <span class="chapter-no">07</span>
+            <div><p class="section-kicker">Hệ sinh thái triển khai</p><h2 id="title-stack">Có thể tự lưu trữ, nhưng không phải chỉ có một tệp thực thi</h2><p class="chapter-intro">Tệp thực thi Go chứa backend và có thể nhúng giao diện; môi trường chạy vẫn cần database, các dịch vụ worker/runner/proxy, vùng lưu dữ liệu và cấu hình bảo mật.</p></div>
+          </div>
+          <div class="tech-stack">
+            <div class="stack-item"><span class="micro-label">MÁY CHỦ</span><strong>Go 1.26.12</strong><p>HTTP API dùng <code>net/http</code>; điều phối và logic nghiệp vụ được chia theo package.</p></div>
+            <div class="stack-item"><span class="micro-label">GIAO DIỆN</span><strong>Next.js 16 · React 19</strong><p>Giao diện được build và nhúng vào tệp thực thi khi bật build tag tương ứng.</p></div>
+            <div class="stack-item"><span class="micro-label">CƠ SỞ DỮ LIỆU</span><strong>PostgreSQL 16</strong><p>Schema có thể chạy lặp lại an toàn; migration tiến về trước; state quan trọng đặt trong DB.</p></div>
+            <div class="stack-item"><span class="micro-label">MÔI TRƯỜNG AGENT</span><strong>Norma · 0.4.15</strong><p><code>go.mod</code> khai báo <code>Autumn-27/norma v0.4.11</code> rồi thay bằng <code>BaaRai/Norma v0.4.15</code>; cung cấp harness, hook và tool API.</p></div>
+            <div class="stack-item"><span class="micro-label">CONTAINER</span><strong>Docker Compose</strong><p>Panel, runner, PostgreSQL; image worker và proxy mạng ra được dựng riêng.</p></div>
+            <div class="stack-item"><span class="micro-label">RUNNER THAY THẾ</span><strong>Kubernetes / Helm</strong><p>Có backend runner triển khai trên Kubernetes; cần rà cấu hình chính sách mạng và admission.</p></div>
+            <div class="stack-item"><span class="micro-label">MÔ HÌNH NGÔN NGỮ</span><strong>Thay provider được</strong><p>Anthropic, OpenAI, Ollama và endpoint tương thích; khóa API được cấu hình khi triển khai.</p></div>
+            <div class="stack-item"><span class="micro-label">QUAN SÁT</span><strong>HTTP API · SSE · nhật ký</strong><p>Activity thời gian thực, sức khỏe dịch vụ và tracing OTLP tùy cấu hình.</p></div>
+            <div class="stack-item"><span class="micro-label">GIẤY PHÉP</span><strong>AGPL-3.0</strong><p>Đọc giấy phép upstream trước khi phân phối hoặc cung cấp dịch vụ phái sinh.</p></div>
+          </div>
+          <details class="module-map">
+            <summary>Bản đồ package — mở để lần từ vai trò tới mã nguồn</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Package</th><th>Trách nhiệm</th><th>Liên hệ với luồng chính</th></tr></thead>
+                <tbody>
+                  <tr><td><code>cmd/artex</code></td><td>Điểm vào tiến trình, cờ khởi động, chụp cấu hình và xử lý tín hiệu dừng.</td><td>Khởi tạo config, database, server và graceful drain.</td></tr>
+                  <tr><td><code>config</code></td><td>Giải quyết ưu tiên giữa tệp cấu hình và biến môi trường; chuẩn hóa DSN, thư mục key/skill và che dữ liệu nhạy cảm trong log.</td><td>Đưa cấu hình đã hợp nhất vào các lớp server/DB/agent.</td></tr>
+                  <tr><td><code>server</code></td><td>HTTP API, xác thực JWT, Manager, Engine và phát sự kiện SSE.</td><td>Tạo task, điều phối vòng planner-worker và cung cấp trạng thái cho UI.</td></tr>
+                  <tr><td><code>agent</code></td><td>Các vai trò <code>goals</code>, <code>planner</code>, <code>worker</code>, <code>mainagent</code>, <code>retester</code>; ToolSet và danh mục công cụ.</td><td>Chuyển dữ liệu task thành mục tiêu, intent, hành động có guard và kết quả được ghi lại.</td></tr>
+                  <tr><td><code>db</code></td><td>Kho PostgreSQL cho asset/exploration graphs, activity, findings và secrets.</td><td>Schema idempotent; migration có lịch sử/checksum; cột secret dùng AES-256-GCM.</td></tr>
+                  <tr><td><code>intercept</code> · <code>guard</code></td><td>Đánh giá trước tool-call, target/scope, rủi ro và phê duyệt; nối quyết định vào hook Norma.</td><td>Chặn hoặc yêu cầu người vận hành trước điểm gọi công cụ.</td></tr>
+                  <tr><td><code>sandbox</code> · runner</td><td>API có bearer token; quản lý worker và proxy riêng theo task.</td><td>Tách quyền panel khỏi tiến trình executor và tuyến egress.</td></tr>
+                  <tr><td><code>traffic</code> · <code>evidence</code></td><td>Proxy ghi lưu lượng, replay/rewrite và snapshot request/response.</td><td>Liên kết bằng chứng được lưu với finding; retention của traffic thô tách khỏi proof.</td></tr>
+                  <tr><td><code>egress</code></td><td>Noise governor: nhịp theo host, jitter, giới hạn đồng thời và backoff.</td><td>Điều tiết mức tác động; khác với egress proxy chịu trách nhiệm allow/deny mạng.</td></tr>
+                  <tr><td><code>llmpool</code> · <code>llmrec</code></td><td>Pool provider, health/usage, lựa chọn profile và ghi nhận wire.</td><td>Kết nối vòng suy luận với provider đã cấu hình và dấu vết sử dụng.</td></tr>
+                  <tr><td><code>mcphttp</code></td><td>Client HTTP/SSE cho các MCP server được cấu hình.</td><td>Tích hợp ngoài có trust/network policy riêng; không mặc định kế thừa sandbox của task.</td></tr>
+                  <tr><td><code>report</code> · <code>notify</code></td><td>Kết xuất báo cáo Markdown/CSV/JSON và gửi thông báo có che dữ liệu.</td><td>Đầu ra cho operator; luồng gửi ra ngoài áp guard riêng.</td></tr>
+                  <tr><td><code>cloudgraph</code> · <code>adgraph</code></td><td>Đọc snapshot cloud/directory dạng tệp để dựng quan hệ offline.</td><td>Phân tích dữ liệu đã thu thập, không phải vòng quét mạng của Engine.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <div class="callout"><span class="callout-mark">i</span><p><strong>Các phiên bản là thông tin đọc từ snapshot, không phải tuyên bố bản mới nhất của upstream:</strong> <code>go.mod</code> khai báo Go <code>1.26.12</code>; tài liệu kiến trúc mô tả giao diện Next.js 16/React 19; Compose khóa image PostgreSQL 16 Alpine theo digest. Hãy kiểm tra manifest và bản phát hành của đúng phiên bản đang triển khai trước khi nâng cấp.</p></div>
+        </section>
+
+        <section class="chapter" id="danh-gia" aria-labelledby="title-danh-gia">
+          <div class="chapter-head">
+            <span class="chapter-no">08</span>
+            <div><p class="section-kicker">Đọc kiến trúc có phê phán</p><h2 id="title-danh-gia">Tính tự chủ cao hơn, đổi lại vận hành phức tạp hơn</h2><p class="chapter-intro">ARTEX có nhiều lớp bảo vệ hơn một giao diện bọc quanh máy quét, nhưng số lớp tăng kéo theo nhiều trạng thái, vòng đời và cấu hình cần đồng bộ.</p></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Quyết định</th><th>Lợi ích</th><th>Chi phí / điều cần giữ trong đầu</th></tr></thead>
+              <tbody>
+                <tr><td>Hai đồ thị thay vì một nhật ký</td><td>Tách danh mục tài sản có thể dùng lại khỏi lịch sử theo task; hỗ trợ truy vấn độ bao phủ và nguồn gốc dữ liệu.</td><td>Anchor, đồng bộ trạng thái, migration và dọn dữ liệu phức tạp hơn mô hình một bảng.</td></tr>
+                <tr><td>Planner + Worker</td><td>Vai trò rõ; worker là đơn vị nhỏ để lập lịch, dừng và thử lại; planner không trộn suy luận với mọi lời gọi công cụ.</td><td>Vòng lặp sự kiện, gộp sự kiện, chống vòng lặp, hạn mức, timeout và lỗi provider cần được quản lý đồng thời.</td></tr>
+                <tr><td>Runner tách panel</td><td>Thu hẹp điểm gắn, UID và tiến trình của worker; lỗi runner không âm thầm làm task chạy cục bộ ở chế độ bắt buộc.</td><td>Runner cần socket của engine container và trở thành thành phần đặc quyền cao; token, mạng và vòng đời phải được bảo vệ.</td></tr>
+                <tr><td>Proxy theo task</td><td>Phạm vi, luật chặn và kiểm toán gắn vào một task; có thể chặn kết nối thay vì chỉ kiểm tra tên trong prompt.</td><td>Phải tạo lại proxy khi phạm vi/cấu hình đổi; cần đối chiếu container cũ, DNS và chính sách backend khi nâng cấp.</td></tr>
+                <tr><td>Bằng chứng gắn với finding</td><td>Giúp người rà soát truy lại nhận định tới request/response cụ thể và làm kiểm thử lại có căn cứ.</td><td>Lưu lượng có thể chứa thông tin nhạy cảm; thời hạn lưu, che dữ liệu, sao lưu và quyền truy cập phải được thiết kế cẩn thận.</td></tr>
+                <tr><td>Con người tham gia quyết định</td><td>Operator có thể dừng, duyệt hoặc điều chỉnh phạm vi; lịch sử kiểm toán ghi rõ actor.</td><td>Cổng duyệt không tự thay thế cách ly mạng; người dùng cần hiểu quyền gọi tool khác với quyền egress.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2" style="margin-top:15px">
+            <article class="card"><span class="card-index">ĐIỂM MẠNH CÓ THỂ QUAN SÁT</span><h3>Chính sách đặt gần điểm thực thi</h3><p>Phạm vi không chỉ xuất hiện trong prompt: cổng asset, hook/cổng đích và proxy có các lớp kiểm tra riêng. Mạng và hệ thống tệp được giới hạn ở runner/container thay vì trông chờ agent tự giác.</p></article>
+            <article class="card"><span class="card-index">ĐIỀU CẦN TỈNH TÁO KHI VẬN HÀNH</span><h3>“Có sandbox” không phải chứng thư an toàn</h3><p>Môi trường chạy có thể dùng image cũ, lệch cấu hình hoặc thiếu tính năng kernel. Dịch vụ ngoài như MCP/trình duyệt dùng chung cũng có ranh giới tin cậy riêng. Trạng thái sẵn sàng không chứng minh mọi luật chặn hoạt động; việc kiểm tra cần diễn ra trong lab có kiểm soát.</p></article>
+          </div>
+        </section>
+
+        <section class="chapter" id="nguon" aria-labelledby="title-nguon">
+          <div class="chapter-head">
+            <span class="chapter-no">09</span>
+            <div><p class="section-kicker">Nguồn đối chiếu &amp; từ điển</p><h2 id="title-nguon">Theo dấu từ tài liệu tới mã nguồn</h2><p class="chapter-intro">Các liên kết dưới đây trỏ tới mã nguồn công khai của upstream. ARTEX trong workspace được đọc tĩnh; commit của snapshot local chưa được ghi nhận trong trang này nên không gán nội dung cho một SHA hoặc nhánh cụ thể.</p></div>
+          </div>
+          <ul class="source-list">
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/README.md" target="_blank" rel="noopener">README — mục tiêu, tính năng, luồng tổng quan ↗</a><span>Giới thiệu hai đồ thị, Planner/Worker, bằng chứng và cách dùng ở mức sản phẩm.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">docs/ARCHITECTURE.md — bản đồ package ↗</a><span>Luồng từ đầu đến cuối, lưu trữ dữ liệu, điều khiển thực thi và ranh giới tin cậy.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/agent/planner.go" target="_blank" rel="noopener">agent/planner.go — Planner ↗</a><span>Điểm vào đọc tuyến khám phá, đánh giá mục tiêu và tạo intent.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/agent/worker.go" target="_blank" rel="noopener">agent/worker.go — Worker ↗</a><span>Thực hiện intent, gọi công cụ và ghi lại kết quả quan sát.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/agent/goals.go" target="_blank" rel="noopener">agent/goals.go — phân rã mục tiêu ↗</a><span>Chuyển yêu cầu tường minh thành mục tiêu/ràng buộc có cấu trúc.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/agent/mainagent.go" target="_blank" rel="noopener">agent/mainagent.go — giao diện người vận hành ↗</a><span>Đọc trạng thái và chuyển chỉ dẫn của người dùng thành hint/intent phù hợp.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/agent/retester.go" target="_blank" rel="noopener">agent/retester.go — retest ↗</a><span>Hợp đồng verdict và đối chứng cho một lần xác minh lại finding.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/server/engine.go" target="_blank" rel="noopener">server/engine.go — Engine ↗</a><span>Điều phối task, vòng lặp Planner, worker, tạm dừng/hủy và vòng đời.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/docs/SANDBOX.md" target="_blank" rel="noopener">docs/SANDBOX.md — runner và sandbox ↗</a><span>Phân tách panel, runner, worker, proxy và các giới hạn cần lưu ý.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/db/schema.sql" target="_blank" rel="noopener">db/schema.sql — schema nền ↗</a><span>Đồ thị tài sản, đồ thị khám phá, phạm vi task và dữ liệu finding.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/go.mod" target="_blank" rel="noopener">go.mod — phiên bản module ↗</a><span>Go version, dependency trực tiếp và thay thế phiên bản Norma.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/docker-compose.yml" target="_blank" rel="noopener">docker-compose.yml — topology mặc định ↗</a><span>Panel, PostgreSQL, runner, worker/proxy images và mạng Compose.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md — chính sách và ranh giới ↗</a><span>Kiểm thử có ủy quyền, khoảng trống đã biết, giả định sandbox và kênh báo cáo riêng tư.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/docs/OPS.md" target="_blank" rel="noopener">docs/OPS.md — vận hành và cấu hình ↗</a><span>Thứ tự cấu hình, sao lưu, xoay khóa và quan sát môi trường chạy.</span></li>
+            <li><a href="https://github.com/BaaRai/ARTEX/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE — AGPL-3.0 ↗</a><span>Điều khoản giấy phép của mã nguồn upstream.</span></li>
+          </ul>
+          <div class="source-status"><strong>Ghi chú về nguồn:</strong> README trong snapshot local ghi URL <code>IamLongLou/He-thong-kiem-thu-lo-hong-bang-AI</code>; <code>SECURITY.md</code> của cùng snapshot trỏ tới <code>BaaRai/ARTEX</code> làm kênh báo cáo riêng tư. Danh mục trên dùng tài liệu công khai của BaaRai để đối chiếu; trang này chưa ghi nhận SHA của snapshot local nên không xác định được nó khớp commit nào. Không khẳng định snapshot local đồng nhất với nhánh <code>main</code>.</div>
+
+          <div class="table-wrap" style="margin-top:19px">
+            <table>
+              <thead><tr><th>Thuật ngữ</th><th>Nghĩa dùng trong atlas này</th></tr></thead>
+              <tbody>
+                <tr><td>Asset</td><td>Tài sản/đối tượng thuộc inventory như domain, IP, service hoặc endpoint.</td></tr>
+                <tr><td>Scope</td><td>Phạm vi đối tượng mà task được phép quan sát/kiểm thử theo quyết định của operator.</td></tr>
+                <tr><td>Intent</td><td>Đơn vị công việc cụ thể mà Planner giao cho một Worker xử lý.</td></tr>
+                <tr><td>Finding</td><td>Nhận định về phát hiện, có trạng thái, mức độ và liên kết asset/evidence.</td></tr>
+                <tr><td>Egress</td><td>Lưu lượng đi ra từ worker/panel tới mạng bên ngoài; policy egress quyết định đích nào được kết nối.</td></tr>
+                <tr><td>Fail-closed</td><td>Khi điều kiện bảo vệ cần thiết không đạt, từ chối thao tác thay vì tiếp tục ở cấu hình yếu hơn.</td></tr>
+                <tr><td>Runner</td><td>Dịch vụ nội bộ có quyền tạo/hủy môi trường thực thi riêng và chuyển lệnh tới worker.</td></tr>
+                <tr><td>Anchor</td><td>Liên kết exploration node với asset; giúp nối tiến trình task về đối tượng cụ thể.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="closing">
+          <p>ARTEX mạnh ở khả năng điều phối và buộc phát hiện quay lại với tài sản/bằng chứng. Chất lượng bảo vệ thực tế vẫn phụ thuộc scope do con người duyệt, chế độ sandbox đang chạy, phiên bản runner/proxy và việc kiểm tra policy ở môi trường được kiểm soát.</p>
+          <span class="stamp">DEVFORGE<br>ATLAS / ARTEX<br>30·12·2026</span>
+        </div>
+      </main>
+    </div>
+
+    <footer><span>DevForge · Atlas dự án / ARTEX</span><span>Chỉ dùng trên hệ thống của bạn hoặc có ủy quyền bằng văn bản.</span></footer>
+  </div>
+</body>
+</html>

@@ -7,6 +7,7 @@
 - [Information Research & Analysis](https://iamlonglou.github.io/DevForge_Achify/iras-architecture.html) — kiến trúc mục tiêu và ranh giới truy cập nguồn hợp lệ.
 - [WorldMonitor](https://iamlonglou.github.io/DevForge_Achify/worldmonitor-architecture.html) — luồng runtime từ nguồn dữ liệu qua API/cache tới các giao diện.
 - [Software Factory](https://iamlonglou.github.io/DevForge_Achify/software-factory-architecture.html) — MultiAIChat và Junie MCP Broker PoC được thể hiện riêng.
+- [ARTEX](https://iamlonglou.github.io/DevForge_Achify/artex-architecture.html) — atlas kiến trúc tiếng Việt: Planner/Worker, hai đồ thị PostgreSQL, sandbox, scope, bằng chứng và giới hạn bảo mật.
 
 ## Giải thích kỹ thuật
 
