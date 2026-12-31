@@ -1,12 +1,12 @@
 # DevForge Agent Skills: bản đồ workflow {#skills-atlas}
 
-Workspace có **20 workflow hướng dẫn agent làm việc với con người**. Mỗi skill giúp chọn cách tiếp cận, đọc nguồn phù hợp, tạo artifact và kiểm chứng kết quả. Đây là tài liệu Markdown, không phải package cài đặt hay runtime stack chung.
+Tài liệu này chọn lọc **20 workflow hướng dẫn agent làm việc với con người**. Đây là guide phương pháp, không phải inventory toàn bộ Skills. Inventory hiện tại của DevForge có **114 file SKILL.md**: 25 Skills dùng chung, 22 ARTEX, 32 MultiAiChat DEV và 35 MultiAiChat RELEASE (bao gồm các bản .agents/.junie). Xem [Skills catalog đầy đủ](https://iamlonglou.github.io/DevForge_Achify/workspaces/skills/index.html).
 
 - Nhóm thành kỹ thuật lõi, Archify, thiết kế, engineering, productivity và security review.
 - Chọn tool theo repository; skill không áp đặt React, Python, database hoặc cloud lên project.
 - Bảng dưới nêu cách làm và artifact, không phát hành nguyên prompt nội bộ.
 
-@answer scope="20 workflow trong .junie/skills · công cụ được chọn theo dự án" span=12
+@answer scope="20 workflow được chọn lọc · inventory tổng thể 114 file SKILL.md" span=12
 @meta locale=en style=swiss
 
 ## Cấu trúc và cách đọc {#overview}
