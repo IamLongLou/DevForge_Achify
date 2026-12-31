@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "name": "DevForge Archify Workspace",
+  "source": {
+    "repository": "https://github.com/IamLongLou/DevForge_Lou",
+    "branch": "main",
+    "commit": "4e95a437e013cf75657bfa439f6dde8f6375b137"
+  },
+  "runtime": "static-html-svg",
+  "archifyCliRuntimeBundled": false,
+  "skillFileCount": 114,
+  "projects": [
+    {
+      "id": "artex",
+      "path": "projects/artex/index.html",
+      "status": "implemented-source-present"
+    },
+    {
+      "id": "iras",
+      "path": "projects/iras/index.html",
+      "status": "design-only"
+    },
+    {
+      "id": "software-factory",
+      "path": "projects/software-factory/index.html",
+      "status": "mixed"
+    },
+    {
+      "id": "open-science",
+      "path": "projects/open-science/index.html",
+      "status": "design-only"
+    },
+    {
+      "id": "x01",
+      "path": "projects/x01/index.html",
+      "status": "collection"
+    },
+    {
+      "id": "skills",
+      "path": "skills/index.html",
+      "status": "catalog"
+    }
+  ],
+  "diagrams": [
+    "diagrams/devforge-overview.svg",
+    "diagrams/artex-system.svg",
+    "diagrams/iras-pipeline.svg",
+    "diagrams/software-factory.svg",
+    "diagrams/skills-ecosystem.svg"
+  ]
+}

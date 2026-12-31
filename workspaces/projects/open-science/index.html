@@ -1,0 +1,31 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Bản đồ thiết kế cho thư viện nghiên cứu mở, metadata, truy cập toàn văn, rights/provenance, tìm kiếm và quản lý trích dẫn."><title>Open Science — workspace thiết kế · DevForge Archify</title><link rel="stylesheet" href="../../assets/style.css"></head><body><header class="top"><div class="wrap topin"><a class="brand" href="../../index.html">DEVFORGE <span>/ .ARCHIFY</span></a><nav class="nav"><a href="../../index.html">Tổng quan</a><a href="../../projects/artex/index.html">ARTEX</a><a href="../../projects/iras/index.html">IRAS</a><a href="../../projects/software-factory/index.html">Software Factory</a><a href="../../skills/index.html">Skills</a><a href="../../SOURCES.md">Nguồn</a></nav></div></header><div class="wrap"><section class="hero"><div class="eyebrow">DEVFORGE / ARCHITECTURE WORKSPACE</div><h1>Open Science — workspace thiết kế</h1><p class="lead">Bản đồ thiết kế cho thư viện nghiên cứu mở, metadata, truy cập toàn văn, rights/provenance, tìm kiếm và quản lý trích dẫn.</p><div class="meta"><span class="tag">Source: 4e95a437e013</span><span class="tag">main</span><span class="tag">Vietnamese</span></div></section><div class="layout"><aside class="side"><strong>Trong workspace</strong><a href="#status">Trạng thái</a><a href="#architecture">Kiến trúc logic</a><a href="#capabilities">Khối chức năng</a><a href="#integration">Tích hợp</a><a href="#sources">Nguồn</a><a href="../../index.html">← DevForge tổng thể</a><a href="../../skills/index.html">Workspace Skills →</a></aside><main class="main">
+<section class="section" id="status"><h2>1. Trạng thái</h2><div class="pillrow"><span class="tag plan">Định hướng</span><span class="tag">Chưa xác minh chức năng triển khai</span></div><p>Open Science hướng tới một thư viện nghiên cứu mở: tìm, đọc, quản lý và trích dẫn tài liệu khoa học, ưu tiên nguồn miễn phí truy cập và có quyền lưu trữ/sử dụng rõ ràng.</p><div class="callout warn">Hiện chỉ có README định hướng. Sơ đồ sau là mô hình logic để tổ chức thiết kế, không mô tả dịch vụ đang chạy.</div></section>
+<section class="section" id="architecture"><h2>2. Kiến trúc logic dự kiến</h2><pre>Researcher
+   │ search / select collection
+   ▼
+Catalog & Source Registry
+   │
+   ├── Metadata connectors (DOI / Crossref / OpenAlex / ...)
+   ├── Open-access resolver / repository APIs
+   └── Rights & license evaluator
+                │
+                ▼
+       Metadata normalization
+                │
+                ▼
+        Document / OA library
+                │
+         ┌──────┴──────┐
+         ▼             ▼
+  Search / index   Reader / collections
+         │             │
+         └──────┬──────┘
+                ▼
+        Citations / notes
+                │
+                ▼
+       Research workspace</pre></section>
+<section class="section" id="capabilities"><h2>3. Khối chức năng</h2><div class="tablewrap"><table><thead><tr><th>Khối</th><th>Trách nhiệm</th><th>Kiểm soát</th></tr></thead><tbody><tr><td>Source catalog</td><td>Danh mục nguồn học thuật, API, repository.</td><td>Ghi điều khoản và API limits theo nguồn.</td></tr><tr><td>Metadata harvester</td><td>DOI, title, author, abstract, year, references.</td><td>Giữ source provenance và refresh rules.</td></tr><tr><td>OA resolver</td><td>Tìm bản toàn văn open access.</td><td>Kiểm tra phiên bản và quyền sử dụng.</td></tr><tr><td>Rights registry</td><td>License, origin, permission status.</td><td>Đọc miễn phí không đồng nghĩa được tái phân phối.</td></tr><tr><td>Library / retrieval</td><td>Index, search, read, download nếu đủ điều kiện.</td><td>Không lưu tài liệu khi license không cho phép.</td></tr><tr><td>Citation manager</td><td>DOI, BibTeX, RIS và citation styles.</td><td>Reference phải truy về record gốc.</td></tr><tr><td>Research space</td><td>Collections, notes, evidence comparison.</td><td>Người dùng kiểm soát chia sẻ.</td></tr><tr><td>AI-assisted research</td><td>Hỗ trợ đọc/so sánh sau khi data layer ổn định.</td><td>Không biến AI output thành nguồn gốc.</td></tr></tbody></table></div></section>
+<section class="section" id="integration"><h2>4. Quan hệ với Software Factory</h2><p>Open Science có thể cung cấp tài liệu, phương pháp, dataset và evidence cho Software Factory. Chiều ngược lại, Software Factory có thể cung cấp mã nguồn, công cụ, kết quả thử nghiệm và báo cáo tái lập cho hồ sơ nghiên cứu. Quan hệ dự kiến nên dùng DOI, URL, commit SHA và định danh nguồn ổn định; chia sẻ do người dùng kiểm soát.</p></section>
+<section class="section" id="sources"><h2>5. Nguồn</h2><ul class="source-list"><li><a href="https://github.com/IamLongLou/DevForge_Lou/blob/main/projects/open-science/README.md">Open Science README</a></li></ul></section>
+</main></div><footer class="foot">DevForge Archify Workspace · Repository snapshot 4e95a437e013. Diagrams phân biệt cấu trúc có bằng chứng với thiết kế đề xuất.</footer></div></body></html>

@@ -2,6 +2,8 @@
 
 [Mở workspace atlas](https://iamlonglou.github.io/DevForge_Achify/)
 
+[**Mở hệ thống workspace DevForge mở rộng**](https://iamlonglou.github.io/DevForge_Achify/workspaces/) — bản đồ tổng thể, workspace chuyên sâu ARTEX, IRAS, Software Factory, Open Science, X01 và toàn bộ Skills.
+
 ## Atlas dự án
 
 - [Information Research & Analysis](https://iamlonglou.github.io/DevForge_Achify/iras-architecture.html) — kiến trúc mục tiêu và ranh giới truy cập nguồn hợp lệ.
